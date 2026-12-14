@@ -13,10 +13,9 @@ android {
         targetSdk = 34
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
         versionName = "1.0"
-        buildConfigField("String", "API_KEY", "\"${System.getenv("FOOTBALL_API_KEY") ?: ""}\"")
     }
 
-    buildFeatures { buildConfig = true }
+    buildFeatures { buildConfig = false }
 
     // Clave fija: todas las versiones se firman igual y se instalan una encima de otra
     signingConfigs {

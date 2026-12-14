@@ -21,10 +21,9 @@ jobs:
         with:
           gradle-version: 8.9
       - name: Build release APK
-        env:
-          FOOTBALL_API_KEY: ${{ secrets.FOOTBALL_API_KEY }}
         run: gradle assembleRelease --no-daemon
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

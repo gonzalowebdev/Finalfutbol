@@ -2,6 +2,7 @@ package com.gonzalowebdev.finalfutbol
 
 import android.app.Activity
 import android.graphics.Bitmap
+import org.json.JSONObject
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
@@ -71,16 +72,29 @@ class CareerActivity : Activity() {
 
     private fun setOptionsEnabled(enabled: Boolean) = optionButtons.forEach { it.isEnabled = enabled }
 
-    private fun showLogos(bitmaps: List<Bitmap>) {
+    private class ClubItem(val name: String, val bitmap: Bitmap?)
+
+    private fun showLogos(items: List<ClubItem>) {
         logosBox.removeAllViews()
-        bitmaps.chunked(4).forEach { chunk ->
+        items.chunked(4).forEach { chunk ->
             val row = LinearLayout(this@CareerActivity).apply { gravity = Gravity.CENTER }
-            chunk.forEach { bmp ->
-                val iv = ImageView(this@CareerActivity)
-                iv.setImageBitmap(bmp)
-                row.addView(iv, LinearLayout.LayoutParams(dp(70), dp(70)).apply {
-                    setMargins(dp(6), dp(6), dp(6), dp(6))
-                })
+            chunk.forEach { club ->
+                val lp = LinearLayout.LayoutParams(dp(78), dp(78)).apply {
+                    setMargins(dp(4), dp(6), dp(4), dp(6))
+                }
+                if (club.bitmap != null) {
+                    val iv = ImageView(this@CareerActivity)
+                    iv.setImageBitmap(club.bitmap)
+                    row.addView(iv, lp)
+                } else {
+                    // Sin escudo disponible: se muestra el nombre del club
+                    val tv = TextView(this@CareerActivity)
+                    tv.text = club.name
+                    tv.textSize = 11f
+                    tv.gravity = Gravity.CENTER
+                    tv.setTextColor(Color.DKGRAY)
+                    row.addView(tv, lp)
+                }
             }
             logosBox.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
@@ -97,28 +111,25 @@ class CareerActivity : Activity() {
 
         thread {
             try {
-                var picked: Triple<Api.Player, List<Api.Player>, List<Api.Club>>? = null
-                var tries = 0
-                while (picked == null && tries < 6) {
-                    val (p, squad) = Api.randomPlayer()
-                    val clubs = Api.clubs(p.id).take(12)
-                    if (clubs.size >= 3) picked = Triple(p, squad, clubs)
-                    tries++
-                }
-                val (correct, squad, clubs) = picked ?: throw Exception("No se encontró un jugador con trayectoria")
-                val wrong = squad.filter { it.name != correct.name }.shuffled().take(2)
-                if (wrong.size < 2) throw Exception("Plantel insuficiente")
-                val options = (wrong + correct).shuffled().map { it.name }
-                val logos = clubs.mapNotNull { c ->
-                    try { Api.bitmap(c.logo) } catch (e: Exception) { null }
+                val round = Supabase.rpc("quiz_career_round") as JSONObject
+                val name = round.getString("name")
+                val wrong = round.getJSONArray("wrong")
+                val options = (listOf(name) + (0 until wrong.length()).map { wrong.getString(it) }).shuffled()
+                val clubsJson = round.getJSONArray("clubs")
+                val clubs = (0 until clubsJson.length()).map { clubsJson.getJSONObject(it) }.take(12).map { c ->
+                    val logo = if (c.isNull("logo_url")) null else c.getString("logo_url")
+                    val bmp = if (logo != null) {
+                        try { Supabase.bitmap(logo) } catch (e: Exception) { null }
+                    } else null
+                    ClubItem(c.getString("name"), bmp)
                 }
                 ui.post {
-                    correctName = correct.name
-                    showLogos(logos)
+                    correctName = name
+                    showLogos(clubs)
                     messageView.text = "¿Qué jugador pasó por estos clubes?"
                     optionButtons.forEachIndexed { i, b ->
-                        b.text = options[i]
-                        b.isEnabled = true
+                        b.text = options.getOrElse(i) { "" }
+                        b.isEnabled = b.text.isNotEmpty()
                         b.setOnClickListener { onAnswer(b) }
                     }
                 }

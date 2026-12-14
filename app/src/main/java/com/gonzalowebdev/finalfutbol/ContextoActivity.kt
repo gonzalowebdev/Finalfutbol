@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
-import android.view.Gravity
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
@@ -17,18 +16,20 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.concurrent.thread
-import kotlin.math.abs
-import kotlin.math.min
+import kotlin.math.ln
+import kotlin.math.max
 
 class ContextoActivity : Activity() {
 
-    private data class Guess(val profile: Api.Profile, val score: Int, val detail: String)
+    private class Guess(val name: String, val rank: Int, val total: Int, val detail: String)
 
     private val ui = Handler(Looper.getMainLooper())
-    private var secret: Api.Profile? = null
-    private var secretClubs: List<Api.Club> = emptyList()
+    private var secret: String? = null
     private val guesses = ArrayList<Guess>()
+    private val tried = HashSet<String>()
     private var finished = true
     private var attempts = 0
 
@@ -58,7 +59,7 @@ class ContextoActivity : Activity() {
 
         val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         input = EditText(this).apply {
-            hint = "Apellido del jugador"
+            hint = "Nombre del jugador"
             inputType = InputType.TYPE_CLASS_TEXT
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setSingleLine()
@@ -84,6 +85,7 @@ class ContextoActivity : Activity() {
         finished = true
         attempts = 0
         guesses.clear()
+        tried.clear()
         secret = null
         listBox.removeAllViews()
         input.setText("")
@@ -95,23 +97,14 @@ class ContextoActivity : Activity() {
         statusView.text = "Eligiendo jugador secreto..."
         thread {
             try {
-                var chosen: Pair<Api.Profile, List<Api.Club>>? = null
-                var tries = 0
-                while (chosen == null && tries < 6) {
-                    val (p, _) = Api.randomPlayer()
-                    val clubs = Api.clubs(p.id)
-                    if (clubs.isNotEmpty()) chosen = Pair(Api.profile(p.id), clubs)
-                    tries++
-                }
-                val (prof, clubs) = chosen ?: throw Exception("No se pudo elegir un jugador")
+                val qid = Supabase.rpc("contexto_new") as String
                 ui.post {
-                    secret = prof
-                    secretClubs = clubs
+                    secret = qid
                     finished = false
                     input.isEnabled = true
                     searchBtn.isEnabled = true
                     endBtn.isEnabled = true
-                    statusView.text = "Adiviná el jugador secreto. Cuanto más cerca el %, más parecido (clubes, nacionalidad, posición, edad, altura)."
+                    statusView.text = "Adiviná el jugador secreto. El número es el ranking: #1 es el más parecido (clubes, nacionalidad, posición, edad, altura)."
                 }
             } catch (e: Exception) {
                 ui.post {
@@ -128,32 +121,55 @@ class ContextoActivity : Activity() {
         val s = secret
         if (s == null || finished) {
             startGame()
-        } else {
-            finished = true
-            input.isEnabled = false
-            searchBtn.isEnabled = false
-            statusView.setTextColor(Color.rgb(0, 100, 180))
-            statusView.text = "Era: ${s.name} (${s.nationality})"
-            endBtn.text = "Nueva partida"
+            return
+        }
+        endBtn.isEnabled = false
+        thread {
+            try {
+                val info = Supabase.rpc("contexto_reveal", JSONObject().put("p_secret", s)) as JSONObject
+                ui.post {
+                    finished = true
+                    input.isEnabled = false
+                    searchBtn.isEnabled = false
+                    statusView.setTextColor(Color.rgb(0, 100, 180))
+                    statusView.text = "Era: ${info.getString("name")} (${info.optString("nationality")})"
+                    endBtn.text = "Nueva partida"
+                    endBtn.isEnabled = true
+                }
+            } catch (e: Exception) {
+                ui.post {
+                    endBtn.isEnabled = true
+                    Toast.makeText(this, e.message ?: "Error", Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 
     private fun doSearch() {
         if (finished) return
-        val q = input.text.toString()
+        val q = input.text.toString().trim()
+        if (q.length < 3) {
+            Toast.makeText(this, "Escribí al menos 3 letras", Toast.LENGTH_SHORT).show()
+            return
+        }
         searchBtn.isEnabled = false
         thread {
             try {
-                val results = Api.search(q).take(8)
+                val results = Supabase.rpc("contexto_search", JSONObject().put("q", q)) as JSONArray
                 ui.post {
                     searchBtn.isEnabled = true
-                    if (results.isEmpty()) {
+                    if (results.length() == 0) {
                         Toast.makeText(this, "Sin resultados", Toast.LENGTH_SHORT).show()
                     } else {
-                        val labels = results.map { "${it.name} · ${it.nationality} · ${it.age} años" }.toTypedArray()
+                        val items = (0 until results.length()).map { results.getJSONObject(it) }
+                        val labels = items.map {
+                            val year = if (it.isNull("birth_year")) "" else " · ${it.getInt("birth_year")}"
+                            val club = if (it.isNull("club")) "" else " · ${it.getString("club")}"
+                            "${it.getString("name")}$year$club"
+                        }.toTypedArray()
                         AlertDialog.Builder(this)
                             .setTitle("Elegí el jugador")
-                            .setItems(labels) { _, i -> guess(results[i]) }
+                            .setItems(labels) { _, i -> guess(items[i].getString("qid")) }
                             .show()
                     }
                 }
@@ -166,53 +182,44 @@ class ContextoActivity : Activity() {
         }
     }
 
-    private fun guess(p: Api.Profile) {
+    private fun guess(qid: String) {
         val s = secret ?: return
         if (finished) return
-        if (guesses.any { it.profile.id == p.id }) {
-            Toast.makeText(this, "Ya probaste a ${p.name}", Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (p.id == s.id) {
-            attempts++
-            finished = true
-            input.isEnabled = false
-            searchBtn.isEnabled = false
-            statusView.setTextColor(Color.rgb(0, 140, 0))
-            statusView.text = "¡Correcto! Era ${s.name}. Intentos: $attempts"
-            endBtn.text = "Nueva partida"
-            guesses.add(Guess(p, 100, "¡Es este!"))
-            render()
+        if (!tried.add(qid)) {
+            Toast.makeText(this, "Ya probaste a ese jugador", Toast.LENGTH_SHORT).show()
             return
         }
         searchBtn.isEnabled = false
         thread {
             try {
-                val clubs = Api.clubs(p.id)
+                val r = Supabase.rpc("contexto_guess",
+                    JSONObject().put("p_secret", s).put("p_guess", qid)) as JSONObject
                 ui.post {
                     searchBtn.isEnabled = !finished
                     attempts++
-                    val shared = clubs.map { it.id }.toSet().intersect(secretClubs.map { it.id }.toSet()).size
-                    val sameNat = p.nationality == s.nationality
-                    val samePos = p.position == s.position
-                    var sc = min(shared, 3) / 3.0 * 35
-                    if (sameNat) sc += 20
-                    if (samePos) sc += 15
-                    sc += maxOf(0.0, 1 - abs(p.age - s.age) / 10.0) * 15
-                    if (p.height > 0 && s.height > 0) sc += maxOf(0.0, 1 - abs(p.height - s.height) / 20.0) * 10
-                    val ageHint = when {
-                        p.age == s.age -> "="
-                        p.age < s.age -> "↑ mayor"
-                        else -> "↓ menor"
+                    val age = when {
+                        r.isNull("secret_is_older") -> "?"
+                        r.getBoolean("secret_is_older") -> "↑ el secreto es mayor"
+                        else -> "↓ el secreto es menor"
                     }
-                    val detail = "Clubes en común: $shared · Nac: ${if (sameNat) "✓" else "✗"} · " +
-                        "Pos: ${if (samePos) "✓" else "✗"} · Edad: $ageHint"
-                    guesses.add(Guess(p, min(sc.toInt(), 99), detail))
+                    fun mark(k: String) = if (r.optBoolean(k)) "✓" else "✗"
+                    val detail = "Clubes en común: ${r.getInt("shared_clubs")} · Nac: ${mark("same_nationality")} · " +
+                        "Pos: ${mark("same_position")} · Liga: ${mark("same_league")} · Edad: $age"
+                    guesses.add(Guess(r.getString("name"), r.getInt("rank"), r.getInt("total"), detail))
                     input.setText("")
+                    if (r.optBoolean("won")) {
+                        finished = true
+                        input.isEnabled = false
+                        searchBtn.isEnabled = false
+                        statusView.setTextColor(Color.rgb(0, 140, 0))
+                        statusView.text = "¡Correcto! Era ${r.getString("name")}. Intentos: $attempts"
+                        endBtn.text = "Nueva partida"
+                    }
                     render()
                 }
             } catch (e: Exception) {
                 ui.post {
+                    tried.remove(qid)
                     searchBtn.isEnabled = true
                     Toast.makeText(this, e.message ?: "Error", Toast.LENGTH_LONG).show()
                 }
@@ -222,24 +229,26 @@ class ContextoActivity : Activity() {
 
     private fun render() {
         listBox.removeAllViews()
-        guesses.sortedByDescending { it.score }.forEach { g ->
+        guesses.sortedBy { it.rank }.forEach { g ->
             val color = when {
-                g.score >= 70 -> Color.rgb(0, 160, 60)
-                g.score >= 40 -> Color.rgb(230, 160, 0)
+                g.rank <= 50 -> Color.rgb(0, 160, 60)
+                g.rank <= 500 -> Color.rgb(230, 160, 0)
                 else -> Color.rgb(210, 50, 50)
             }
+            // barra en escala logarítmica: rank 1 = llena, rank = total = vacía
+            val fill = (100 * (1 - ln(g.rank.toDouble()) / ln(max(g.total, 2).toDouble()))).toInt().coerceIn(2, 100)
             val box = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(0, dp(8), 0, dp(8))
             }
             box.addView(TextView(this).apply {
-                text = "${g.profile.name} — ${g.score}%"
+                text = "#${g.rank}  ${g.name}"
                 textSize = 17f
                 setTextColor(Color.BLACK)
             })
             box.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
-                progress = g.score
+                progress = fill
                 progressTintList = ColorStateList.valueOf(color)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(12)))
             box.addView(TextView(this).apply { text = g.detail; textSize = 12f; setTextColor(Color.GRAY) })
