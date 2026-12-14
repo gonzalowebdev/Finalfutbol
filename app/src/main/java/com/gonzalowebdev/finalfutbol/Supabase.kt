@@ -10,7 +10,7 @@ import java.net.URL
 object Supabase {
     private const val BASE = "https://uxwwxazirbkvdpfkjkaq.supabase.co"
     // Clave publicable (anon): es pública por diseño, solo permite lectura por RLS
-    private const val KEY = "SUPABASE_PUBLISHABLE_KEY_AQUI"
+    private const val KEY = "sb_publishable_O7q1sL9aYqD0fsuqdHMgjg_TWYwT1PS"
     private const val UA = "Finalfutbol/1.0 (https://github.com/gonzalowebdev/Finalfutbol)"
 
     /** Llama a una función de Postgres y devuelve JSONObject, JSONArray o String. */
