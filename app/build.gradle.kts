@@ -11,20 +11,29 @@ android {
         applicationId = "com.gonzalowebdev.finalfutbol"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
+        versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
         versionName = "1.0"
         buildConfigField("String", "API_KEY", "\"${System.getenv("FOOTBALL_API_KEY") ?: ""}\"")
     }
 
     buildFeatures { buildConfig = true }
 
+    // Clave fija: todas las versiones se firman igual y se instalan una encima de otra
+    signingConfigs {
+        create("release") {
+            storeFile = file("release.keystore")
+            storePassword = "finalfutbol"
+            keyAlias = "finalfutbol"
+            keyPassword = "finalfutbol"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Firmado con la clave debug para que el APK sea instalable directamente
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
