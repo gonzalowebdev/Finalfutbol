@@ -27,12 +27,12 @@ class MenuActivity : Activity() {
         val hero = LinearLayout(this)
         hero.orientation = LinearLayout.VERTICAL
         hero.gravity = Gravity.CENTER
-        hero.setPadding(dp(16), dp(36), dp(16), dp(18))
+        hero.setPadding(dp(16), dp(28), dp(16), dp(14))
         val logo = ImageView(this)
         logo.setImageResource(R.drawable.ic_f_mark)
-        hero.addView(logo, LinearLayout.LayoutParams(dp(96), dp(96)))
+        hero.addView(logo, LinearLayout.LayoutParams(dp(84), dp(84)))
         val title = TextView(this)
-        title.text = "QUIZ FÚTBOL"
+        title.text = "FINAL FÚTBOL"
         title.typeface = Ui.title
         title.textSize = 36f
         title.setTextColor(Color.WHITE)
@@ -53,6 +53,23 @@ class MenuActivity : Activity() {
         bar.background = StripedDrawable(Color.parseColor("#D3D6DA"), Color.parseColor("#6A7077"), resources.displayMetrics.density)
         root.addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
+        // Ajustes: dificultad y tipo de jugadores
+        val settings = LinearLayout(this)
+        settings.orientation = LinearLayout.VERTICAL
+        settings.background = Ui.panel(this)
+        settings.setPadding(dp(10), dp(8), dp(10), dp(10))
+        settings.addView(settingLabel("DIFICULTAD"))
+        settings.addView(Segmented(this, listOf("FÁCIL", "MEDIO", "DIFÍCIL"), Settings.level(this) - 1) {
+            Settings.setLevel(this, it + 1)
+        })
+        settings.addView(settingLabel("JUGADORES"))
+        settings.addView(Segmented(this, listOf("ACTUALES", "LEYENDAS", "TODOS"), Settings.POOLS.indexOf(Settings.pool(this))) {
+            Settings.setPool(this, Settings.POOLS[it])
+        })
+        val slp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        slp.setMargins(dp(14), dp(14), dp(14), 0)
+        root.addView(settings, slp)
+
         // Opciones
         val list = LinearLayout(this)
         list.orientation = LinearLayout.VERTICAL
@@ -64,7 +81,7 @@ class MenuActivity : Activity() {
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
         val foot = TextView(this)
-        foot.text = "PREMIER · LALIGA · SERIE A · BUNDESLIGA · LIGUE 1 · LIGA ARGENTINA"
+        foot.text = "ESTAS OPCIONES SE APLICAN A LOS TRES MODOS"
         foot.typeface = Ui.semi
         foot.textSize = 12f
         foot.setTextColor(Color.parseColor("#8FA3BD"))
@@ -73,6 +90,16 @@ class MenuActivity : Activity() {
         root.addView(foot)
 
         setContentView(root)
+    }
+
+    private fun settingLabel(t: String): TextView {
+        val tv = TextView(this)
+        tv.text = t
+        tv.typeface = Ui.title
+        tv.textSize = 12f
+        tv.setTextColor(Color.parseColor("#8FC4FF"))
+        tv.setPadding(dp(2), dp(4), 0, dp(4))
+        return tv
     }
 
     private fun menuRow(icon: Int, name: String, desc: String, target: Class<*>): LinearLayout {

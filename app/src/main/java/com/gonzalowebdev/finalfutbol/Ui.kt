@@ -183,7 +183,7 @@ class StripedDrawable(private val topColor: Int, private val bottomColor: Int, p
 }
 
 /** Encabezado: logo F + título + marcador a la derecha. */
-class HeaderBar(ctx: Context, titleText: String, showScore: Boolean) : LinearLayout(ctx) {
+class HeaderBar(ctx: Context, titleText: String, showScore: Boolean, subtitleText: String? = null) : LinearLayout(ctx) {
     val scoreView: TextView? = if (showScore) TextView(ctx) else null
     private val titleView = TextView(ctx)
 
@@ -206,7 +206,20 @@ class HeaderBar(ctx: Context, titleText: String, showScore: Boolean) : LinearLay
         titleView.setShadowLayer(4f, 2f, 2f, Color.parseColor("#CC000000"))
         titleView.setPadding(dp(10), 0, 0, 0)
         titleView.maxLines = 1
-        addView(titleView, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        val col = LinearLayout(ctx)
+        col.orientation = VERTICAL
+        col.addView(titleView)
+        if (subtitleText != null) {
+            val st = TextView(ctx)
+            st.text = subtitleText
+            st.typeface = Ui.bold
+            st.textSize = 13f
+            st.setTextColor(Color.parseColor("#F0F5FB"))
+            st.setShadowLayer(3f, 1f, 1f, Color.parseColor("#CC000000"))
+            st.setPadding(dp(10), 0, 0, 0)
+            col.addView(st)
+        }
+        addView(col, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 
         scoreView?.let { s ->
             s.typeface = Ui.title
@@ -288,5 +301,44 @@ class BarView(ctx: Context, private val pct: Int, private val color: Int) : View
         c.drawRect(1f, 1f, fillRight, h - 1f, p)
         p.color = Color.argb(70, 255, 255, 255)
         c.drawRect(1f, 1f, fillRight, h / 2f, p)
+    }
+}
+
+/** Selector de opciones en fila (una activa, el resto grises). */
+class Segmented(ctx: Context, labels: List<String>, selected: Int, private val onSelect: (Int) -> Unit) : LinearLayout(ctx) {
+    private val views = ArrayList<TextView>()
+    private var sel = selected
+
+    init {
+        orientation = HORIZONTAL
+        labels.forEachIndexed { i, l ->
+            val tv = TextView(ctx)
+            tv.text = l
+            tv.typeface = Ui.title
+            tv.textSize = 13f
+            tv.gravity = Gravity.CENTER
+            tv.isClickable = true
+            tv.setPadding(Ui.dp(ctx, 4), Ui.dp(ctx, 10), Ui.dp(ctx, 4), Ui.dp(ctx, 10))
+            tv.setOnClickListener { sel = i; paint(); onSelect(i) }
+            val lp = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+            if (i > 0) lp.leftMargin = Ui.dp(ctx, 4)
+            addView(tv, lp)
+            views.add(tv)
+        }
+        paint()
+    }
+
+    private fun paint() {
+        views.forEachIndexed { i, tv ->
+            if (i == sel) {
+                tv.background = Ui.grad(Ui.BLUE_TOP, Ui.BLUE_BOTTOM, Ui.dpf(context, 3f), Ui.dp(context, 1), Color.parseColor("#1D4380"))
+                tv.setTextColor(Color.WHITE)
+                tv.setShadowLayer(3f, 1f, 1f, Color.parseColor("#99000000"))
+            } else {
+                tv.background = Ui.grad(Color.parseColor("#D2D4D6"), Color.parseColor("#A0A3A6"), Ui.dpf(context, 3f), Ui.dp(context, 1), Color.parseColor("#6A6D70"))
+                tv.setTextColor(Ui.TXT_DARK)
+                tv.setShadowLayer(0f, 0f, 0f, 0)
+            }
+        }
     }
 }

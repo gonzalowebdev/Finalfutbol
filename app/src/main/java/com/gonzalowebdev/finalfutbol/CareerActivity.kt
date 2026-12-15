@@ -46,7 +46,7 @@ class CareerActivity : Activity() {
         root.orientation = LinearLayout.VERTICAL
         root.background = Ui.background(this)
 
-        header = HeaderBar(this, "Trayectoria", true)
+        header = HeaderBar(this, "Trayectoria", true, Settings.summary(this))
         header.setScoreText("PTS  0")
         root.addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
@@ -149,7 +149,7 @@ class CareerActivity : Activity() {
 
         thread {
             try {
-                val round = Supabase.rpc("quiz_career_round") as JSONObject
+                val round = Supabase.rpc("quiz_career_round", Settings.body(this)) as JSONObject
                 val name = round.getString("name")
                 val wrong = round.getJSONArray("wrong")
                 val options = (listOf(name) + (0 until wrong.length()).map { wrong.getString(it) }).shuffled()
@@ -184,9 +184,10 @@ class CareerActivity : Activity() {
         if (answered) return
         if (row.text == correctName) {
             answered = true
-            score += 10
+            val pts = Settings.points(this)
+            score += pts
             header.setScoreText("PTS  $score")
-            setMessage("¡CORRECTO!  +10", Ui.TXT_OK)
+            setMessage("¡CORRECTO!  +$pts", Ui.TXT_OK)
             rows.forEach { if (it !== row) it.show(OptionRow.State.OFF) }
             row.show(OptionRow.State.CORRECT)
             ui.postDelayed({ loadRound() }, 900)
