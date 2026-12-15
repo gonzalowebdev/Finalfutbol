@@ -2,99 +2,139 @@ package com.gonzalowebdev.finalfutbol
 
 import android.app.Activity
 import android.graphics.Bitmap
-import org.json.JSONObject
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
-import android.widget.LinearLayout
+import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import org.json.JSONObject
 import kotlin.concurrent.thread
 
 class CareerActivity : Activity() {
+
+    private class ClubItem(val name: String, val bitmap: Bitmap?)
 
     private val ui = Handler(Looper.getMainLooper())
     private var score = 0
     private var correctName = ""
     private var answered = false
 
-    private lateinit var scoreView: TextView
+    private lateinit var header: HeaderBar
     private lateinit var logosBox: LinearLayout
     private lateinit var messageView: TextView
-    private lateinit var optionButtons: List<Button>
-    private lateinit var retryButton: Button
+    private lateinit var rows: List<OptionRow>
+    private lateinit var retryButton: TextView
+
+    private fun dp(v: Int) = Ui.dp(this, v)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Ui.init(this)
+        Ui.window(this)
         buildUi()
         loadRound()
     }
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
     private fun buildUi() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(20), dp(32), dp(20), dp(20))
-            setBackgroundColor(Color.WHITE)
-        }
-        scoreView = TextView(this).apply { textSize = 22f; text = "Puntos: 0" }
-        logosBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
-        val scroll = ScrollView(this).apply { addView(logosBox) }
-        messageView = TextView(this).apply { textSize = 18f; gravity = Gravity.CENTER }
-        retryButton = Button(this).apply {
-            text = "Reintentar"
-            visibility = View.GONE
-            setOnClickListener { loadRound() }
-        }
-        optionButtons = List(3) { Button(this).apply { isAllCaps = false; textSize = 18f } }
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.background = Ui.background(this)
 
-        root.addView(scoreView)
-        root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
-            topMargin = dp(16); bottomMargin = dp(8)
-        })
-        root.addView(messageView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)))
-        root.addView(retryButton)
-        optionButtons.forEach {
-            root.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        header = HeaderBar(this, "Trayectoria", true)
+        header.setScoreText("PTS  0")
+        root.addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        val body = LinearLayout(this)
+        body.orientation = LinearLayout.VERTICAL
+        body.setPadding(dp(12), dp(12), dp(12), dp(12))
+
+        logosBox = LinearLayout(this)
+        logosBox.orientation = LinearLayout.VERTICAL
+        logosBox.setPadding(dp(4), dp(4), dp(4), dp(4))
+        val scroll = ScrollView(this)
+        scroll.addView(logosBox)
+        val frame = FrameLayout(this)
+        frame.background = Ui.panel(this)
+        frame.setPadding(dp(6), dp(6), dp(6), dp(6))
+        frame.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        body.addView(frame, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        messageView = Ui.messageBar(this)
+        val mlp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        mlp.topMargin = dp(10)
+        body.addView(messageView, mlp)
+
+        retryButton = Ui.actionButton(this, "REINTENTAR")
+        retryButton.visibility = View.GONE
+        retryButton.setOnClickListener { loadRound() }
+        val rlp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        rlp.topMargin = dp(8)
+        body.addView(retryButton, rlp)
+
+        rows = List(3) { OptionRow(this, it + 1) }
+        rows.forEach {
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            lp.topMargin = dp(8)
+            body.addView(it, lp)
         }
+        root.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
     }
 
-    private fun setOptionsEnabled(enabled: Boolean) = optionButtons.forEach { it.isEnabled = enabled }
+    private fun setMessage(text: String, color: Int) {
+        messageView.text = text
+        messageView.setTextColor(color)
+    }
 
-    private class ClubItem(val name: String, val bitmap: Bitmap?)
+    /** Casillero de club: escudo (o nombre si no hay escudo) + número de orden cronológico. */
+    private fun tile(n: Int, club: ClubItem): View {
+        val f = FrameLayout(this)
+        f.background = Ui.grad(Color.parseColor("#EEF0F2"), Color.parseColor("#B4B8BC"), Ui.dpf(this, 4f), dp(1), Color.parseColor("#70757A"))
+        if (club.bitmap != null) {
+            val iv = ImageView(this)
+            iv.scaleType = ImageView.ScaleType.FIT_CENTER
+            iv.setPadding(dp(12), dp(12), dp(12), dp(12))
+            iv.setImageBitmap(club.bitmap)
+            f.addView(iv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        } else {
+            val tv = TextView(this)
+            tv.text = club.name
+            tv.typeface = Ui.bold
+            tv.textSize = 13f
+            tv.gravity = Gravity.CENTER
+            tv.setTextColor(Color.parseColor("#2E3338"))
+            tv.setPadding(dp(6), dp(14), dp(6), dp(6))
+            f.addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        }
+        val b = Ui.badge(this, n.toString(), Ui.ACCENT_BLUE, 0, 11f)
+        val blp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START)
+        blp.setMargins(dp(3), dp(3), 0, 0)
+        f.addView(b, blp)
+        return f
+    }
 
     private fun showLogos(items: List<ClubItem>) {
         logosBox.removeAllViews()
-        items.chunked(4).forEach { chunk ->
-            val row = LinearLayout(this@CareerActivity).apply { gravity = Gravity.CENTER }
+        var n = 0
+        items.chunked(3).forEach { chunk ->
+            val row = LinearLayout(this)
+            row.orientation = LinearLayout.HORIZONTAL
             chunk.forEach { club ->
-                val lp = LinearLayout.LayoutParams(dp(78), dp(78)).apply {
-                    setMargins(dp(4), dp(6), dp(4), dp(6))
-                }
-                if (club.bitmap != null) {
-                    val iv = ImageView(this@CareerActivity)
-                    iv.setImageBitmap(club.bitmap)
-                    row.addView(iv, lp)
-                } else {
-                    // Sin escudo disponible: se muestra el nombre del club
-                    val tv = TextView(this@CareerActivity)
-                    tv.text = club.name
-                    tv.textSize = 11f
-                    tv.gravity = Gravity.CENTER
-                    tv.setTextColor(Color.DKGRAY)
-                    row.addView(tv, lp)
-                }
+                n++
+                val lp = LinearLayout.LayoutParams(0, dp(96), 1f)
+                lp.setMargins(dp(4), dp(4), dp(4), dp(4))
+                row.addView(tile(n, club), lp)
+            }
+            repeat(3 - chunk.size) {
+                val lp = LinearLayout.LayoutParams(0, dp(96), 1f)
+                lp.setMargins(dp(4), dp(4), dp(4), dp(4))
+                row.addView(View(this), lp)
             }
             logosBox.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
@@ -103,11 +143,9 @@ class CareerActivity : Activity() {
     private fun loadRound() {
         answered = false
         retryButton.visibility = View.GONE
-        messageView.text = "Cargando..."
-        messageView.setTextColor(Color.DKGRAY)
+        setMessage("CARGANDO...", Color.WHITE)
         logosBox.removeAllViews()
-        setOptionsEnabled(false)
-        optionButtons.forEach { it.text = "" }
+        rows.forEach { it.text = ""; it.show(OptionRow.State.OFF) }
 
         thread {
             try {
@@ -126,37 +164,35 @@ class CareerActivity : Activity() {
                 ui.post {
                     correctName = name
                     showLogos(clubs)
-                    messageView.text = "¿Qué jugador pasó por estos clubes?"
-                    optionButtons.forEachIndexed { i, b ->
-                        b.text = options.getOrElse(i) { "" }
-                        b.isEnabled = b.text.isNotEmpty()
-                        b.setOnClickListener { onAnswer(b) }
+                    setMessage("¿QUÉ JUGADOR PASÓ POR ESTOS CLUBES?", Color.WHITE)
+                    rows.forEachIndexed { i, r ->
+                        r.text = options.getOrElse(i) { "" }
+                        r.show(if (r.text.isEmpty()) OptionRow.State.OFF else OptionRow.State.NORMAL)
+                        r.setOnClickListener { onAnswer(r) }
                     }
                 }
             } catch (e: Exception) {
                 ui.post {
-                    messageView.setTextColor(Color.RED)
-                    messageView.text = "Error: ${e.message}"
+                    setMessage("ERROR: ${e.message}", Ui.TXT_BAD)
                     retryButton.visibility = View.VISIBLE
                 }
             }
         }
     }
 
-    private fun onAnswer(button: Button) {
+    private fun onAnswer(row: OptionRow) {
         if (answered) return
-        if (button.text.toString() == correctName) {
+        if (row.text == correctName) {
             answered = true
             score += 10
-            scoreView.text = "Puntos: $score"
-            messageView.setTextColor(Color.rgb(0, 140, 0))
-            messageView.text = "¡Correcto! +10"
-            setOptionsEnabled(false)
-            ui.postDelayed({ loadRound() }, 800)
+            header.setScoreText("PTS  $score")
+            setMessage("¡CORRECTO!  +10", Ui.TXT_OK)
+            rows.forEach { if (it !== row) it.show(OptionRow.State.OFF) }
+            row.show(OptionRow.State.CORRECT)
+            ui.postDelayed({ loadRound() }, 900)
         } else {
-            button.isEnabled = false
-            messageView.setTextColor(Color.RED)
-            messageView.text = "Incorrecto"
+            row.show(OptionRow.State.WRONG)
+            setMessage("INCORRECTO", Ui.TXT_BAD)
         }
     }
 }

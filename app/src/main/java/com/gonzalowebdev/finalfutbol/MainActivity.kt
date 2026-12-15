@@ -7,7 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -22,59 +22,78 @@ class MainActivity : Activity() {
     private var correctName = ""
     private var answered = false
 
-    private lateinit var scoreView: TextView
+    private lateinit var header: HeaderBar
     private lateinit var imageView: ImageView
     private lateinit var messageView: TextView
-    private lateinit var optionButtons: List<Button>
-    private lateinit var retryButton: Button
+    private lateinit var rows: List<OptionRow>
+    private lateinit var retryButton: TextView
+
+    private fun dp(v: Int) = Ui.dp(this, v)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Ui.init(this)
+        Ui.window(this)
         buildUi()
         loadRound()
     }
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
     private fun buildUi() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(20), dp(32), dp(20), dp(20))
-            setBackgroundColor(Color.WHITE)
-        }
-        scoreView = TextView(this).apply { textSize = 22f; text = "Puntos: 0" }
-        imageView = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-        messageView = TextView(this).apply { textSize = 18f; gravity = Gravity.CENTER }
-        retryButton = Button(this).apply {
-            text = "Reintentar"
-            visibility = View.GONE
-            setOnClickListener { loadRound() }
-        }
-        optionButtons = List(3) {
-            Button(this).apply { isAllCaps = false; textSize = 18f }
-        }
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.background = Ui.background(this)
 
-        root.addView(scoreView)
-        root.addView(imageView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
-            topMargin = dp(16); bottomMargin = dp(8)
-        })
-        root.addView(messageView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)))
-        root.addView(retryButton)
-        optionButtons.forEach { root.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)) }
+        header = HeaderBar(this, "¿Quién es?", true)
+        header.setScoreText("PTS  0")
+        root.addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        val body = LinearLayout(this)
+        body.orientation = LinearLayout.VERTICAL
+        body.setPadding(dp(12), dp(12), dp(12), dp(12))
+
+        // Panel con la foto sobre fondo de estudio
+        val frame = FrameLayout(this)
+        frame.background = Ui.panel(this)
+        frame.setPadding(dp(6), dp(6), dp(6), dp(6))
+        imageView = ImageView(this)
+        imageView.scaleType = ImageView.ScaleType.FIT_CENTER
+        imageView.background = Ui.grad(Color.parseColor("#B7C9DD"), Color.parseColor("#6F8CAD"), Ui.dpf(this, 3f))
+        frame.addView(imageView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        body.addView(frame, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        messageView = Ui.messageBar(this)
+        val mlp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        mlp.topMargin = dp(10)
+        body.addView(messageView, mlp)
+
+        retryButton = Ui.actionButton(this, "REINTENTAR")
+        retryButton.visibility = View.GONE
+        retryButton.setOnClickListener { loadRound() }
+        val rlp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        rlp.topMargin = dp(8)
+        body.addView(retryButton, rlp)
+
+        rows = List(3) { OptionRow(this, it + 1) }
+        rows.forEach {
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            lp.topMargin = dp(8)
+            body.addView(it, lp)
+        }
+        root.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
     }
 
-    private fun setOptionsEnabled(enabled: Boolean) = optionButtons.forEach { it.isEnabled = enabled }
+    private fun setMessage(text: String, color: Int) {
+        messageView.text = text
+        messageView.setTextColor(color)
+    }
 
     private fun loadRound() {
         answered = false
         retryButton.visibility = View.GONE
-        messageView.text = "Cargando..."
-        messageView.setTextColor(Color.DKGRAY)
+        setMessage("CARGANDO...", Color.WHITE)
         imageView.setImageDrawable(null)
-        setOptionsEnabled(false)
-        optionButtons.forEach { it.text = "" }
+        rows.forEach { it.text = ""; it.show(OptionRow.State.OFF) }
 
         thread {
             try {
@@ -86,37 +105,35 @@ class MainActivity : Activity() {
                 ui.post {
                     correctName = name
                     imageView.setImageBitmap(bitmap)
-                    messageView.text = "¿Quién es este jugador?"
-                    optionButtons.forEachIndexed { i, b ->
-                        b.text = options.getOrElse(i) { "" }
-                        b.isEnabled = b.text.isNotEmpty()
-                        b.setOnClickListener { onAnswer(b) }
+                    setMessage("¿QUIÉN ES ESTE JUGADOR?", Color.WHITE)
+                    rows.forEachIndexed { i, r ->
+                        r.text = options.getOrElse(i) { "" }
+                        r.show(if (r.text.isEmpty()) OptionRow.State.OFF else OptionRow.State.NORMAL)
+                        r.setOnClickListener { onAnswer(r) }
                     }
                 }
             } catch (e: Exception) {
                 ui.post {
-                    messageView.setTextColor(Color.RED)
-                    messageView.text = "Error: ${e.message}"
+                    setMessage("ERROR: ${e.message}", Ui.TXT_BAD)
                     retryButton.visibility = View.VISIBLE
                 }
             }
         }
     }
 
-    private fun onAnswer(button: Button) {
+    private fun onAnswer(row: OptionRow) {
         if (answered) return
-        if (button.text.toString() == correctName) {
+        if (row.text == correctName) {
             answered = true
             score += 10
-            scoreView.text = "Puntos: $score"
-            messageView.setTextColor(Color.rgb(0, 140, 0))
-            messageView.text = "¡Correcto! +10"
-            setOptionsEnabled(false)
-            ui.postDelayed({ loadRound() }, 700)
+            header.setScoreText("PTS  $score")
+            setMessage("¡CORRECTO!  +10", Ui.TXT_OK)
+            rows.forEach { if (it !== row) it.show(OptionRow.State.OFF) }
+            row.show(OptionRow.State.CORRECT)
+            ui.postDelayed({ loadRound() }, 800)
         } else {
-            button.isEnabled = false
-            messageView.setTextColor(Color.RED)
-            messageView.text = "Incorrecto"
+            row.show(OptionRow.State.WRONG)
+            setMessage("INCORRECTO", Ui.TXT_BAD)
         }
     }
 }

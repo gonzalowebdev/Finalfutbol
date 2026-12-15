@@ -5,37 +5,111 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
-import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 class MenuActivity : Activity() {
+
+    private fun dp(v: Int) = Ui.dp(this, v)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val d = resources.displayMetrics.density
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding((24 * d).toInt(), (24 * d).toInt(), (24 * d).toInt(), (24 * d).toInt())
-            setBackgroundColor(Color.WHITE)
-        }
-        root.addView(TextView(this).apply {
-            text = "Quiz Fútbol"
-            textSize = 30f
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, (32 * d).toInt())
-        })
-        fun addMode(label: String, target: Class<*>) {
-            root.addView(Button(this).apply {
-                text = label
-                isAllCaps = false
-                textSize = 18f
-                setOnClickListener { startActivity(Intent(this@MenuActivity, target)) }
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        }
-        addMode("¿Quién es? (foto)", MainActivity::class.java)
-        addMode("Trayectoria (escudos)", CareerActivity::class.java)
-        addMode("Contexto futbolero", ContextoActivity::class.java)
+        Ui.init(this)
+        Ui.window(this)
+
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.background = Ui.background(this)
+
+        // Marca + título
+        val hero = LinearLayout(this)
+        hero.orientation = LinearLayout.VERTICAL
+        hero.gravity = Gravity.CENTER
+        hero.setPadding(dp(16), dp(36), dp(16), dp(18))
+        val logo = ImageView(this)
+        logo.setImageResource(R.drawable.ic_f_mark)
+        hero.addView(logo, LinearLayout.LayoutParams(dp(96), dp(96)))
+        val title = TextView(this)
+        title.text = "QUIZ FÚTBOL"
+        title.typeface = Ui.title
+        title.textSize = 36f
+        title.setTextColor(Color.WHITE)
+        title.setShadowLayer(10f, 0f, 3f, Color.parseColor("#E02D8FE0"))
+        title.gravity = Gravity.CENTER
+        hero.addView(title)
+        root.addView(hero)
+
+        // Barra metálica
+        val bar = TextView(this)
+        bar.text = "ELEGÍ UN MODO DE JUEGO"
+        bar.typeface = Ui.title
+        bar.textSize = 15f
+        bar.setTextColor(Color.WHITE)
+        bar.setShadowLayer(3f, 1f, 1f, Color.parseColor("#CC000000"))
+        bar.gravity = Gravity.CENTER
+        bar.setPadding(dp(12), dp(8), dp(12), dp(8))
+        bar.background = StripedDrawable(Color.parseColor("#D3D6DA"), Color.parseColor("#6A7077"), resources.displayMetrics.density)
+        root.addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        // Opciones
+        val list = LinearLayout(this)
+        list.orientation = LinearLayout.VERTICAL
+        list.setPadding(dp(14), dp(16), dp(14), dp(12))
+        list.addView(menuRow(R.drawable.ic_ball, "¿QUIÉN ES?", "Adiviná al jugador por su foto", MainActivity::class.java))
+        list.addView(menuRow(R.drawable.ic_shield, "TRAYECTORIA", "Adiviná al jugador por los escudos de sus clubes", CareerActivity::class.java))
+        list.addView(menuRow(R.drawable.ic_pitch, "CONTEXTO FUTBOLERO", "Encontrá al jugador secreto por cercanía", ContextoActivity::class.java))
+        root.addView(ScrollView(this).apply { addView(list) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        val foot = TextView(this)
+        foot.text = "PREMIER · LALIGA · SERIE A · BUNDESLIGA · LIGUE 1 · LIGA ARGENTINA"
+        foot.typeface = Ui.semi
+        foot.textSize = 12f
+        foot.setTextColor(Color.parseColor("#8FA3BD"))
+        foot.gravity = Gravity.CENTER
+        foot.setPadding(dp(12), dp(8), dp(12), dp(14))
+        root.addView(foot)
+
         setContentView(root)
+    }
+
+    private fun menuRow(icon: Int, name: String, desc: String, target: Class<*>): LinearLayout {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.setPadding(dp(10), dp(10), dp(14), dp(10))
+        row.isClickable = true
+        row.background = Ui.rowStates(this, Ui.YELLOW_TOP, Ui.YELLOW_BOTTOM)
+
+        val tile = ImageView(this)
+        tile.setImageResource(icon)
+        tile.setPadding(dp(10), dp(10), dp(10), dp(10))
+        tile.background = Ui.grad(Color.parseColor("#17396A"), Color.parseColor("#0A1A33"), Ui.dpf(this, 5f), dp(2), Color.parseColor("#4F86C6"))
+        row.addView(tile, LinearLayout.LayoutParams(dp(52), dp(52)))
+
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(14), 0, 0, 0)
+        val t = TextView(this)
+        t.text = name
+        t.typeface = Ui.title
+        t.textSize = 19f
+        t.setTextColor(Ui.TXT_DARK)
+        col.addView(t)
+        val d = TextView(this)
+        d.text = desc
+        d.typeface = Ui.semi
+        d.textSize = 14f
+        d.setTextColor(Color.parseColor("#2E3338"))
+        col.addView(d)
+        row.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+        row.setOnClickListener { startActivity(Intent(this, target)) }
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        lp.bottomMargin = dp(10)
+        row.layoutParams = lp
+        return row
     }
 }

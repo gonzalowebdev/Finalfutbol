@@ -2,17 +2,17 @@ package com.gonzalowebdev.finalfutbol
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.view.Gravity
+import android.view.View
 import android.view.inputmethod.EditorInfo
-import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -30,71 +30,114 @@ class ContextoActivity : Activity() {
     private var secret: String? = null
     private val guesses = ArrayList<Guess>()
     private val tried = HashSet<String>()
+    private var lastName: String? = null
     private var finished = true
     private var attempts = 0
 
+    private lateinit var header: HeaderBar
     private lateinit var statusView: TextView
     private lateinit var input: EditText
-    private lateinit var searchBtn: Button
+    private lateinit var searchBtn: TextView
     private lateinit var listBox: LinearLayout
-    private lateinit var endBtn: Button
+    private lateinit var endBtn: TextView
+
+    private fun dp(v: Int) = Ui.dp(this, v)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Ui.init(this)
+        Ui.window(this)
         buildUi()
         startGame()
     }
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
     private fun buildUi() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(28), dp(16), dp(16))
-            setBackgroundColor(Color.WHITE)
-        }
-        root.addView(TextView(this).apply { text = "Contexto futbolero"; textSize = 24f })
-        statusView = TextView(this).apply { textSize = 16f; setPadding(0, dp(6), 0, dp(10)) }
-        root.addView(statusView)
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.background = Ui.background(this)
 
-        val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        input = EditText(this).apply {
-            hint = "Nombre del jugador"
-            inputType = InputType.TYPE_CLASS_TEXT
-            imeOptions = EditorInfo.IME_ACTION_SEARCH
-            setSingleLine()
-            setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == EditorInfo.IME_ACTION_SEARCH) { doSearch(); true } else false
-            }
+        header = HeaderBar(this, "Contexto futbolero", true)
+        header.setScoreText("INT.  0")
+        root.addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        val body = LinearLayout(this)
+        body.orientation = LinearLayout.VERTICAL
+        body.setPadding(dp(12), dp(10), dp(12), dp(12))
+
+        statusView = Ui.messageBar(this)
+        statusView.textSize = 14f
+        statusView.maxLines = 4
+        body.addView(statusView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        val searchRow = LinearLayout(this)
+        searchRow.orientation = LinearLayout.HORIZONTAL
+        searchRow.gravity = Gravity.CENTER_VERTICAL
+        input = EditText(this)
+        input.hint = "NOMBRE DEL JUGADOR"
+        input.setHintTextColor(Color.parseColor("#5B6066"))
+        input.setTextColor(Ui.TXT_DARK)
+        input.typeface = Ui.bold
+        input.textSize = 18f
+        input.inputType = InputType.TYPE_CLASS_TEXT
+        input.imeOptions = EditorInfo.IME_ACTION_SEARCH
+        input.setSingleLine()
+        input.setPadding(dp(12), dp(10), dp(12), dp(10))
+        input.background = Ui.grad(Color.parseColor("#D2D4D6"), Color.parseColor("#A0A3A6"), Ui.dpf(this, 3f), dp(1), Color.parseColor("#6A6D70"))
+        input.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) { doSearch(); true } else false
         }
-        searchBtn = Button(this).apply { text = "Buscar"; setOnClickListener { doSearch() } }
         searchRow.addView(input, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        searchRow.addView(searchBtn)
-        root.addView(searchRow)
+        searchBtn = Ui.actionButton(this, "BUSCAR")
+        searchBtn.setOnClickListener { doSearch() }
+        val slp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        slp.leftMargin = dp(8)
+        searchRow.addView(searchBtn, slp)
+        val srlp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        srlp.topMargin = dp(10)
+        body.addView(searchRow, srlp)
 
-        listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(ScrollView(this).apply { addView(listBox) },
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        listBox = LinearLayout(this)
+        listBox.orientation = LinearLayout.VERTICAL
+        val scroll = ScrollView(this)
+        scroll.addView(listBox)
+        val frame = FrameLayout(this)
+        frame.background = Ui.panel(this)
+        frame.setPadding(dp(6), dp(6), dp(6), dp(6))
+        frame.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        val flp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        flp.topMargin = dp(10)
+        body.addView(frame, flp)
 
-        endBtn = Button(this).apply { isAllCaps = false; setOnClickListener { onEndClick() } }
-        root.addView(endBtn)
+        endBtn = Ui.actionButton(this, "RENDIRME", Color.parseColor("#E26B5C"), Color.parseColor("#A12E24"))
+        endBtn.setOnClickListener { onEndClick() }
+        val elp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        elp.topMargin = dp(10)
+        body.addView(endBtn, elp)
+
+        root.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
+    }
+
+    private fun setStatus(text: String, color: Int) {
+        statusView.text = text
+        statusView.setTextColor(color)
     }
 
     private fun startGame() {
         finished = true
         attempts = 0
+        lastName = null
         guesses.clear()
         tried.clear()
         secret = null
         listBox.removeAllViews()
+        header.setScoreText("INT.  0")
         input.setText("")
         input.isEnabled = false
         searchBtn.isEnabled = false
         endBtn.isEnabled = false
-        endBtn.text = "Rendirme"
-        statusView.setTextColor(Color.DKGRAY)
-        statusView.text = "Eligiendo jugador secreto..."
+        endBtn.text = "RENDIRME"
+        setStatus("ELIGIENDO JUGADOR SECRETO...", Color.WHITE)
         thread {
             try {
                 val qid = Supabase.rpc("contexto_new") as String
@@ -104,14 +147,13 @@ class ContextoActivity : Activity() {
                     input.isEnabled = true
                     searchBtn.isEnabled = true
                     endBtn.isEnabled = true
-                    statusView.text = "Adiviná el jugador secreto. El número es el ranking: #1 es el más parecido (clubes, nacionalidad, posición, edad, altura)."
+                    setStatus("Adiviná el jugador secreto. El número es el ranking: #1 es el más parecido (clubes, nacionalidad, posición, edad y altura).", Color.WHITE)
                 }
             } catch (e: Exception) {
                 ui.post {
-                    statusView.setTextColor(Color.RED)
-                    statusView.text = "Error: ${e.message}"
+                    setStatus("ERROR: ${e.message}", Ui.TXT_BAD)
                     endBtn.isEnabled = true
-                    endBtn.text = "Reintentar"
+                    endBtn.text = "REINTENTAR"
                 }
             }
         }
@@ -131,9 +173,8 @@ class ContextoActivity : Activity() {
                     finished = true
                     input.isEnabled = false
                     searchBtn.isEnabled = false
-                    statusView.setTextColor(Color.rgb(0, 100, 180))
-                    statusView.text = "Era: ${info.getString("name")} (${info.optString("nationality")})"
-                    endBtn.text = "Nueva partida"
+                    setStatus("ERA: ${info.getString("name").uppercase()} (${info.optString("nationality")})", Color.parseColor("#8FC4FF"))
+                    endBtn.text = "NUEVA PARTIDA"
                     endBtn.isEnabled = true
                 }
             } catch (e: Exception) {
@@ -197,6 +238,7 @@ class ContextoActivity : Activity() {
                 ui.post {
                     searchBtn.isEnabled = !finished
                     attempts++
+                    header.setScoreText("INT.  $attempts")
                     val age = when {
                         r.isNull("secret_is_older") -> "?"
                         r.getBoolean("secret_is_older") -> "↑ el secreto es mayor"
@@ -205,15 +247,16 @@ class ContextoActivity : Activity() {
                     fun mark(k: String) = if (r.optBoolean(k)) "✓" else "✗"
                     val detail = "Clubes en común: ${r.getInt("shared_clubs")} · Nac: ${mark("same_nationality")} · " +
                         "Pos: ${mark("same_position")} · Liga: ${mark("same_league")} · Edad: $age"
-                    guesses.add(Guess(r.getString("name"), r.getInt("rank"), r.getInt("total"), detail))
+                    val name = r.getString("name")
+                    lastName = name
+                    guesses.add(Guess(name, r.getInt("rank"), r.getInt("total"), detail))
                     input.setText("")
                     if (r.optBoolean("won")) {
                         finished = true
                         input.isEnabled = false
                         searchBtn.isEnabled = false
-                        statusView.setTextColor(Color.rgb(0, 140, 0))
-                        statusView.text = "¡Correcto! Era ${r.getString("name")}. Intentos: $attempts"
-                        endBtn.text = "Nueva partida"
+                        setStatus("¡CORRECTO! ERA ${name.uppercase()}.  INTENTOS: $attempts", Ui.TXT_OK)
+                        endBtn.text = "NUEVA PARTIDA"
                     }
                     render()
                 }
@@ -227,32 +270,50 @@ class ContextoActivity : Activity() {
         }
     }
 
+    private fun guessRow(g: Guess): View {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.setPadding(dp(8), dp(8), dp(10), dp(8))
+        row.background = if (g.name == lastName)
+            Ui.grad(Ui.YELLOW_TOP, Ui.YELLOW_BOTTOM, Ui.dpf(this, 3f), dp(1), Color.parseColor("#8A7B14"))
+        else
+            Ui.grad(Color.parseColor("#D2D4D6"), Color.parseColor("#A0A3A6"), Ui.dpf(this, 3f), dp(1), Color.parseColor("#6A6D70"))
+
+        row.addView(Ui.badge(this, "#${g.rank}", Ui.rankColor(g.rank), 58, 15f))
+
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(10), 0, 0, 0)
+        val name = TextView(this)
+        name.text = g.name
+        name.typeface = Ui.bold
+        name.textSize = 19f
+        name.maxLines = 1
+        name.setTextColor(Ui.TXT_DARK)
+        col.addView(name)
+        // barra en escala logarítmica: ranking 1 = llena, ranking = total = casi vacía
+        val fill = (100 * (1 - ln(g.rank.toDouble()) / ln(max(g.total, 2).toDouble()))).toInt().coerceIn(3, 100)
+        val barLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(8))
+        barLp.topMargin = dp(2)
+        barLp.bottomMargin = dp(3)
+        col.addView(BarView(this, fill, Ui.rankColor(g.rank)), barLp)
+        val detail = TextView(this)
+        detail.text = g.detail
+        detail.typeface = Ui.semi
+        detail.textSize = 12f
+        detail.setTextColor(Color.parseColor("#2E3338"))
+        col.addView(detail)
+        row.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        lp.setMargins(0, dp(3), 0, dp(3))
+        row.layoutParams = lp
+        return row
+    }
+
     private fun render() {
         listBox.removeAllViews()
-        guesses.sortedBy { it.rank }.forEach { g ->
-            val color = when {
-                g.rank <= 50 -> Color.rgb(0, 160, 60)
-                g.rank <= 500 -> Color.rgb(230, 160, 0)
-                else -> Color.rgb(210, 50, 50)
-            }
-            // barra en escala logarítmica: rank 1 = llena, rank = total = vacía
-            val fill = (100 * (1 - ln(g.rank.toDouble()) / ln(max(g.total, 2).toDouble()))).toInt().coerceIn(2, 100)
-            val box = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, dp(8), 0, dp(8))
-            }
-            box.addView(TextView(this).apply {
-                text = "#${g.rank}  ${g.name}"
-                textSize = 17f
-                setTextColor(Color.BLACK)
-            })
-            box.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-                max = 100
-                progress = fill
-                progressTintList = ColorStateList.valueOf(color)
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(12)))
-            box.addView(TextView(this).apply { text = g.detail; textSize = 12f; setTextColor(Color.GRAY) })
-            listBox.addView(box)
-        }
+        guesses.sortedBy { it.rank }.forEach { listBox.addView(guessRow(it)) }
     }
 }
