@@ -1,7 +1,6 @@
 package com.gonzalowebdev.finalfutbol
 
 import android.app.Activity
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
@@ -21,8 +20,6 @@ import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.concurrent.thread
-import kotlin.math.ln
-import kotlin.math.max
 
 class ContextoActivity : Activity() {
 
@@ -63,15 +60,14 @@ class ContextoActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.background = Ui.background(this)
 
-        header = HeaderBar(this, "Contexto futbolero", true, Settings.summary(this))
-        header.setScoreText("INT.  0")
+        header = HeaderBar(this, "Contexto futbolero", Settings.summary(this), "INTENTOS")
+        header.setScore("0")
         root.addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
         val body = LinearLayout(this)
         body.orientation = LinearLayout.VERTICAL
-        body.setPadding(dp(12), dp(10), dp(12), dp(12))
+        body.setPadding(dp(12), dp(4), dp(12), dp(12))
 
         statusView = Ui.messageBar(this)
         statusView.textSize = 14f
@@ -80,15 +76,15 @@ class ContextoActivity : Activity() {
 
         input = EditText(this)
         input.hint = "ESCRIBÍ UN JUGADOR..."
-        input.setHintTextColor(Color.parseColor("#5B6066"))
-        input.setTextColor(Ui.TXT_DARK)
-        input.typeface = Ui.bold
-        input.textSize = 19f
+        input.setHintTextColor(Color.parseColor("#5B5F64"))
+        input.setTextColor(Ui.INK)
+        input.typeface = Ui.body
+        input.textSize = 21f
         input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         input.imeOptions = EditorInfo.IME_ACTION_DONE
         input.setSingleLine()
-        input.setPadding(dp(12), dp(11), dp(12), dp(11))
-        input.background = Ui.grad(Color.parseColor("#D2D4D6"), Color.parseColor("#A0A3A6"), Ui.dpf(this, 3f), dp(1), Color.parseColor("#6A6D70"))
+        input.setPadding(dp(14), dp(11), dp(14), dp(11))
+        input.background = Ui.inputBg(this)
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -99,7 +95,7 @@ class ContextoActivity : Activity() {
             true
         }
         val ilp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        ilp.topMargin = dp(10)
+        ilp.topMargin = dp(8)
         body.addView(input, ilp)
 
         // Zona central: lista de intentos o sugerencias (una a la vez)
@@ -109,34 +105,33 @@ class ContextoActivity : Activity() {
         scroll.addView(listBox)
         listFrame = FrameLayout(this)
         listFrame.background = Ui.panel(this)
-        listFrame.setPadding(dp(6), dp(6), dp(6), dp(6))
+        listFrame.setPadding(dp(8), dp(8), dp(8), dp(8))
         listFrame.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val flp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
-        flp.topMargin = dp(10)
+        flp.topMargin = dp(8)
         body.addView(listFrame, flp)
 
         sugBox = LinearLayout(this)
         sugBox.orientation = LinearLayout.VERTICAL
         val sugScroll = ScrollView(this)
-        sugScroll.isFillViewport = false
         sugScroll.addView(sugBox)
         sugFrame = FrameLayout(this)
         sugFrame.background = Ui.panel(this)
-        sugFrame.setPadding(dp(6), dp(6), dp(6), dp(6))
+        sugFrame.setPadding(dp(8), dp(8), dp(8), dp(8))
         sugFrame.addView(sugScroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         sugFrame.visibility = View.GONE
         val sflp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
-        sflp.topMargin = dp(10)
+        sflp.topMargin = dp(8)
         body.addView(sugFrame, sflp)
 
-        endBtn = Ui.actionButton(this, "RENDIRME", Color.parseColor("#E26B5C"), Color.parseColor("#A12E24"))
+        endBtn = Ui.button(this, "RENDIRME", true)
         endBtn.setOnClickListener { onEndClick() }
         val elp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        elp.topMargin = dp(10)
+        elp.topMargin = dp(8)
         body.addView(endBtn, elp)
 
         root.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(root)
+        setContentView(Ui.screen(this, root))
     }
 
     private fun setStatus(text: String, color: Int) {
@@ -157,7 +152,7 @@ class ContextoActivity : Activity() {
         }
         val r = Runnable { fetchSuggestions(q, mySeq) }
         pending = r
-        ui.postDelayed(r, 250)
+        ui.postDelayed(r, 200)
     }
 
     private fun fetchSuggestions(q: String, mySeq: Int) {
@@ -192,7 +187,7 @@ class ContextoActivity : Activity() {
             none.text = "SIN RESULTADOS"
             none.typeface = Ui.title
             none.textSize = 15f
-            none.setTextColor(Color.parseColor("#8FA3BD"))
+            none.setTextColor(Ui.CAPTION)
             none.gravity = Gravity.CENTER
             none.setPadding(dp(8), dp(18), dp(8), dp(18))
             sugBox.addView(none)
@@ -205,34 +200,30 @@ class ContextoActivity : Activity() {
     private fun sugRow(s: Sug): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.VERTICAL
-        row.setPadding(dp(12), dp(8), dp(12), dp(8))
+        row.setPadding(dp(14), dp(8), dp(12), dp(8))
         row.isClickable = true
-        row.background = Ui.rowStates(this, Ui.BLUE_TOP, Ui.BLUE_BOTTOM)
-        val light = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),
-            intArrayOf(Color.WHITE, Ui.TXT_DARK))
-        val sub = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),
-            intArrayOf(Color.parseColor("#E3EDFA"), Color.parseColor("#2E3338")))
+        row.background = Ui.rowStates(this)
         val name = TextView(this)
         name.text = s.name
-        name.typeface = Ui.bold
-        name.textSize = 19f
+        name.typeface = Ui.body
+        name.textSize = 21f
         name.maxLines = 1
-        name.setTextColor(light)
+        name.setTextColor(Ui.textOnRow())
         name.isDuplicateParentStateEnabled = true
         row.addView(name)
         if (s.sub.isNotEmpty()) {
             val d = TextView(this)
             d.text = s.sub
-            d.typeface = Ui.semi
-            d.textSize = 12f
+            d.typeface = Ui.body
+            d.textSize = 13f
             d.maxLines = 1
-            d.setTextColor(sub)
+            d.setTextColor(Ui.softOnRow())
             d.isDuplicateParentStateEnabled = true
             row.addView(d)
         }
         row.setOnClickListener { pick(s) }
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        lp.setMargins(0, dp(3), 0, dp(3))
+        lp.setMargins(0, dp(2), 0, dp(2))
         row.layoutParams = lp
         return row
     }
@@ -253,7 +244,7 @@ class ContextoActivity : Activity() {
         tried.clear()
         secret = null
         listBox.removeAllViews()
-        header.setScoreText("INT.  0")
+        header.setScore("0")
         input.setText("")
         input.isEnabled = false
         endBtn.isEnabled = false
@@ -319,7 +310,7 @@ class ContextoActivity : Activity() {
                     JSONObject().put("p_secret", s).put("p_guess", qid)) as JSONObject
                 ui.post {
                     attempts++
-                    header.setScoreText("INT.  $attempts")
+                    header.setScore(attempts.toString())
                     val age = when {
                         r.isNull("secret_is_older") -> "?"
                         r.getBoolean("secret_is_older") -> "↑ el secreto es mayor"
@@ -350,43 +341,37 @@ class ContextoActivity : Activity() {
     }
 
     private fun guessRow(g: Guess): View {
+        val selected = g.name == lastName
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(8), dp(8), dp(10), dp(8))
-        row.background = if (g.name == lastName)
-            Ui.grad(Ui.YELLOW_TOP, Ui.YELLOW_BOTTOM, Ui.dpf(this, 3f), dp(1), Color.parseColor("#8A7B14"))
-        else
-            Ui.grad(Color.parseColor("#D2D4D6"), Color.parseColor("#A0A3A6"), Ui.dpf(this, 3f), dp(1), Color.parseColor("#6A6D70"))
-
-        row.addView(Ui.badge(this, "#${g.rank}", Ui.rankColor(g.rank), 58, 15f))
+        row.setPadding(dp(12), dp(7), dp(8), dp(7))
+        row.background = if (selected) Ui.rowSelected(this) else Ui.rowNormal(this)
 
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
-        col.setPadding(dp(10), 0, 0, 0)
         val name = TextView(this)
         name.text = g.name
-        name.typeface = Ui.bold
-        name.textSize = 19f
+        name.typeface = Ui.body
+        name.textSize = 21f
         name.maxLines = 1
-        name.setTextColor(Ui.TXT_DARK)
+        name.setTextColor(if (selected) Color.WHITE else Ui.INK)
         col.addView(name)
-        // barra en escala logarítmica: ranking 1 = llena, ranking = total = casi vacía
-        val fill = (100 * (1 - ln(g.rank.toDouble()) / ln(max(g.total, 2).toDouble()))).toInt().coerceIn(3, 100)
-        val barLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(8))
-        barLp.topMargin = dp(2)
-        barLp.bottomMargin = dp(3)
-        col.addView(BarView(this, fill, Ui.rankColor(g.rank)), barLp)
         val detail = TextView(this)
         detail.text = g.detail
-        detail.typeface = Ui.semi
+        detail.typeface = Ui.body
         detail.textSize = 12f
-        detail.setTextColor(Color.parseColor("#2E3338"))
+        detail.setTextColor(if (selected) Color.parseColor("#E3EDFA") else Ui.INK_SOFT)
         col.addView(detail)
         row.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
+        val box = RankBox(this, g.rank, g.total)
+        val blp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        blp.leftMargin = dp(8)
+        row.addView(box, blp)
+
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        lp.setMargins(0, dp(3), 0, dp(3))
+        lp.setMargins(0, dp(2), 0, dp(2))
         row.layoutParams = lp
         return row
     }

@@ -3,9 +3,10 @@ package com.gonzalowebdev.finalfutbol
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
-import android.widget.ImageView
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -21,121 +22,107 @@ class MenuActivity : Activity() {
 
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.background = Ui.background(this)
+        root.addView(HeaderBar(this, "Final Fútbol", "ELEGÍ UN MODO DE JUEGO", null),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
-        // Marca + título
-        val hero = LinearLayout(this)
-        hero.orientation = LinearLayout.VERTICAL
-        hero.gravity = Gravity.CENTER
-        hero.setPadding(dp(16), dp(28), dp(16), dp(14))
-        val logo = ImageView(this)
-        logo.setImageResource(R.drawable.ic_f_mark)
-        hero.addView(logo, LinearLayout.LayoutParams(dp(84), dp(84)))
-        val title = TextView(this)
-        title.text = "FINAL FÚTBOL"
-        title.typeface = Ui.title
-        title.textSize = 36f
-        title.setTextColor(Color.WHITE)
-        title.setShadowLayer(10f, 0f, 3f, Color.parseColor("#E02D8FE0"))
-        title.gravity = Gravity.CENTER
-        hero.addView(title)
-        root.addView(hero)
+        val content = LinearLayout(this)
+        content.orientation = LinearLayout.VERTICAL
+        content.setPadding(dp(12), dp(6), dp(12), dp(12))
 
-        // Barra metálica
-        val bar = TextView(this)
-        bar.text = "ELEGÍ UN MODO DE JUEGO"
-        bar.typeface = Ui.title
-        bar.textSize = 15f
-        bar.setTextColor(Color.WHITE)
-        bar.setShadowLayer(3f, 1f, 1f, Color.parseColor("#CC000000"))
-        bar.gravity = Gravity.CENTER
-        bar.setPadding(dp(12), dp(8), dp(12), dp(8))
-        bar.background = StripedDrawable(Color.parseColor("#D3D6DA"), Color.parseColor("#6A7077"), resources.displayMetrics.density)
-        root.addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        // Cancha con la formación + panel de opciones (como la pantalla de equipo de PES)
+        val top = LinearLayout(this)
+        top.orientation = LinearLayout.HORIZONTAL
 
-        // Ajustes: dificultad y tipo de jugadores
-        val settings = LinearLayout(this)
-        settings.orientation = LinearLayout.VERTICAL
-        settings.background = Ui.panel(this)
-        settings.setPadding(dp(10), dp(8), dp(10), dp(10))
-        settings.addView(settingLabel("DIFICULTAD"))
-        settings.addView(Segmented(this, listOf("FÁCIL", "MEDIO", "DIFÍCIL"), Settings.level(this) - 1) {
+        val left = LinearLayout(this)
+        left.orientation = LinearLayout.VERTICAL
+        left.addView(PitchView(this), LinearLayout.LayoutParams(dp(150), dp(100)))
+        left.addView(formationRow())
+        top.addView(left, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        val panel = LinearLayout(this)
+        panel.orientation = LinearLayout.VERTICAL
+        panel.background = Ui.infoBg(this)
+        panel.setPadding(dp(8), dp(4), dp(8), dp(4))
+        panel.addView(Chooser(this, "Dificultad", listOf("FÁCIL", "MEDIO", "DIFÍCIL"), Settings.level(this) - 1) {
             Settings.setLevel(this, it + 1)
         })
-        settings.addView(settingLabel("JUGADORES"))
-        settings.addView(Segmented(this, listOf("ACTUALES", "LEYENDAS", "TODOS"), Settings.POOLS.indexOf(Settings.pool(this))) {
+        panel.addView(divider())
+        panel.addView(Chooser(this, "Jugadores", listOf("ACTUALES", "LEYENDAS", "TODOS"), Settings.POOLS.indexOf(Settings.pool(this))) {
             Settings.setPool(this, Settings.POOLS[it])
         })
-        val slp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        slp.setMargins(dp(14), dp(14), dp(14), 0)
-        root.addView(settings, slp)
+        panel.addView(divider())
+        panel.addView(Chooser(this, "Alcance", listOf("MUNDO", "ARGENTINO"), Settings.SCOPES.indexOf(Settings.scope(this))) {
+            Settings.setScope(this, Settings.SCOPES[it])
+        })
+        val plp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        plp.leftMargin = dp(10)
+        top.addView(panel, plp)
+        content.addView(top)
 
-        // Opciones
-        val list = LinearLayout(this)
-        list.orientation = LinearLayout.VERTICAL
-        list.setPadding(dp(14), dp(16), dp(14), dp(12))
-        list.addView(menuRow(R.drawable.ic_ball, "¿QUIÉN ES?", "Adiviná al jugador por su foto", MainActivity::class.java))
-        list.addView(menuRow(R.drawable.ic_shield, "TRAYECTORIA", "Adiviná al jugador por los escudos de sus clubes", CareerActivity::class.java))
-        list.addView(menuRow(R.drawable.ic_pitch, "CONTEXTO FUTBOLERO", "Encontrá al jugador secreto por cercanía", ContextoActivity::class.java))
-        root.addView(ScrollView(this).apply { addView(list) },
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        // Lista de modos
+        val modes = LinearLayout(this)
+        modes.orientation = LinearLayout.VERTICAL
+        modes.addView(modeRow(1, "¿QUIÉN ES?", "Adiviná al jugador por su foto", "FOTO", Ui.posColor("GK"), MainActivity::class.java))
+        modes.addView(modeRow(2, "TRAYECTORIA", "Adiviná al jugador por los escudos de sus clubes", "CLUBES", Ui.posColor("CB"), CareerActivity::class.java))
+        modes.addView(modeRow(3, "CONTEXTO FUTBOLERO", "Encontrá al jugador secreto por cercanía", "RANKING", Ui.posColor("CF"), ContextoActivity::class.java))
+        val mlp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        mlp.topMargin = dp(12)
+        content.addView(modes, mlp)
 
         val foot = TextView(this)
-        foot.text = "ESTAS OPCIONES SE APLICAN A LOS TRES MODOS"
-        foot.typeface = Ui.semi
+        foot.text = "LAS OPCIONES DE ARRIBA VALEN PARA LOS TRES MODOS"
+        foot.typeface = Ui.body
         foot.textSize = 12f
-        foot.setTextColor(Color.parseColor("#8FA3BD"))
+        foot.setTextColor(Ui.CAPTION)
         foot.gravity = Gravity.CENTER
-        foot.setPadding(dp(12), dp(8), dp(12), dp(14))
-        root.addView(foot)
+        foot.setPadding(0, dp(12), 0, 0)
+        content.addView(foot)
 
-        setContentView(root)
+        root.addView(ScrollView(this).apply { addView(content) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(Ui.screen(this, root))
     }
 
-    private fun settingLabel(t: String): TextView {
-        val tv = TextView(this)
-        tv.text = t
-        tv.typeface = Ui.title
-        tv.textSize = 12f
-        tv.setTextColor(Color.parseColor("#8FC4FF"))
-        tv.setPadding(dp(2), dp(4), 0, dp(4))
-        return tv
+    private fun divider(): View {
+        val v = View(this)
+        v.setBackgroundColor(Color.parseColor("#27303C"))
+        v.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
+        return v
     }
 
-    private fun menuRow(icon: Int, name: String, desc: String, target: Class<*>): LinearLayout {
+    /** Puntos de colores de la formación + "4-2-2-2" bajo la cancha. */
+    private fun formationRow(): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(10), dp(10), dp(14), dp(10))
-        row.isClickable = true
-        row.background = Ui.rowStates(this, Ui.YELLOW_TOP, Ui.YELLOW_BOTTOM)
-
-        val tile = ImageView(this)
-        tile.setImageResource(icon)
-        tile.setPadding(dp(10), dp(10), dp(10), dp(10))
-        tile.background = Ui.grad(Color.parseColor("#17396A"), Color.parseColor("#0A1A33"), Ui.dpf(this, 5f), dp(2), Color.parseColor("#4F86C6"))
-        row.addView(tile, LinearLayout.LayoutParams(dp(52), dp(52)))
-
-        val col = LinearLayout(this)
-        col.orientation = LinearLayout.VERTICAL
-        col.setPadding(dp(14), 0, 0, 0)
+        row.setPadding(dp(2), dp(6), 0, 0)
+        val colors = listOf("#E6B93C") + List(4) { "#4DA3F0" } + List(4) { "#62C94E" } + List(2) { "#E5483C" }
+        colors.forEach {
+            val d = View(this)
+            val g = GradientDrawable()
+            g.setShape(GradientDrawable.OVAL)
+            g.setColor(Color.parseColor(it))
+            g.setStroke(1, Color.parseColor("#13210F"))
+            d.background = g
+            val lp = LinearLayout.LayoutParams(dp(7), dp(7))
+            lp.rightMargin = dp(2)
+            row.addView(d, lp)
+        }
         val t = TextView(this)
-        t.text = name
+        t.text = "4-2-2-2"
         t.typeface = Ui.title
-        t.textSize = 19f
-        t.setTextColor(Ui.TXT_DARK)
-        col.addView(t)
-        val d = TextView(this)
-        d.text = desc
-        d.typeface = Ui.semi
-        d.textSize = 14f
-        d.setTextColor(Color.parseColor("#2E3338"))
-        col.addView(d)
-        row.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        t.textSize = 13f
+        t.setTextColor(Color.WHITE)
+        t.setPadding(dp(6), 0, 0, 0)
+        row.addView(t)
+        return row
+    }
 
+    private fun modeRow(n: Int, name: String, desc: String, tag: String, color: Int, target: Class<*>): View {
+        val row = ModeRow(this, n, name, desc, tag, color)
         row.setOnClickListener { startActivity(Intent(this, target)) }
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        lp.bottomMargin = dp(10)
+        lp.bottomMargin = dp(4)
         row.layoutParams = lp
         return row
     }
