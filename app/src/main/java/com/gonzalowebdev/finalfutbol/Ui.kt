@@ -217,7 +217,7 @@ object Ui {
         }
         val b = tag(ctx, n.toString(), Color.parseColor("#3B7BC4"), 0, 11f)
         val blp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START)
-        blp.setMargins(dp(3), dp(3), 0, 0)
+        blp.setMargins(dp(ctx, 3), dp(ctx, 3), 0, 0)
         f.addView(b, blp)
         return f
     }
