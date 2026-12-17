@@ -76,7 +76,7 @@ class ContextoActivity : Activity() {
 
         input = EditText(this)
         input.hint = "ESCRIBÍ UN JUGADOR..."
-        input.setHintTextColor(Color.parseColor("#5B5F64"))
+        input.setHintTextColor(Ui.CAPTION)
         input.setTextColor(Ui.INK)
         input.typeface = Ui.body
         input.textSize = 21f
@@ -356,13 +356,13 @@ class ContextoActivity : Activity() {
         name.typeface = Ui.body
         name.textSize = 21f
         name.maxLines = 1
-        name.setTextColor(if (selected) Color.WHITE else Ui.INK)
+        name.setTextColor(if (selected) Ui.INK_DARK else Ui.INK)
         col.addView(name)
         val detail = TextView(this)
         detail.text = g.detail
         detail.typeface = Ui.body
         detail.textSize = 12f
-        detail.setTextColor(if (selected) Color.parseColor("#E3EDFA") else Ui.INK_SOFT)
+        detail.setTextColor(if (selected) Color.parseColor("#2A3A80") else Ui.INK_SOFT)
         col.addView(detail)
         row.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 

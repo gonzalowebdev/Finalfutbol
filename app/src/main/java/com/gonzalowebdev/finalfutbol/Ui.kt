@@ -6,6 +6,12 @@ import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.LinearGradient
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.Shader
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -21,23 +27,28 @@ import android.widget.TextView
 import kotlin.math.ln
 import kotlin.math.max
 
-/** Estilo visual de PES 6: cielo azul, paneles azules, listas grises y etiquetas de posición. */
+/** Estilo retro 2000: fondo azul noche, paneles inclinados, selección naranja y etiquetas de posición. */
 object Ui {
-    val INK = Color.parseColor("#1E1E1E")
-    val INK_SOFT = Color.parseColor("#3B3E42")
-    val ROW_TOP = Color.parseColor("#C8CACC")
-    val ROW_BOTTOM = Color.parseColor("#A9ABAD")
-    val ROW_LINE = Color.parseColor("#85878A")
-    val SEL_TOP = Color.parseColor("#6C9BE0")
-    val SEL_BOTTOM = Color.parseColor("#2F5DAA")
-    val PANEL_TOP = Color.parseColor("#12315C")
-    val PANEL_BOTTOM = Color.parseColor("#081A33")
-    val PANEL_EDGE = Color.parseColor("#2E5C94")
-    val PANEL_EDGE_LIGHT = Color.parseColor("#6C9BD0")
-    val GOLD = Color.parseColor("#D9A92B")
+    val INK = Color.parseColor("#EAF0FF")
+    val INK_SOFT = Color.parseColor("#9DB4F5")
+    val INK_DARK = Color.parseColor("#0B1A55")
+    val BG_BASE = Color.parseColor("#061548")
+    val BG_BAND = Color.parseColor("#0A1E6C")
+    val BG_LINE = Color.parseColor("#17399A")
+    val ROW_TOP = Color.parseColor("#0F2A78")
+    val ROW_BOTTOM = Color.parseColor("#0A1F66")
+    val ROW_LINE = Color.parseColor("#3A5FD0")
+    val SEL_TOP = Color.parseColor("#F2A51A")
+    val SEL_BOTTOM = Color.parseColor("#D98B00")
+    val SEL_LINE = Color.parseColor("#FFFFFF")
+    val PANEL_TOP = Color.parseColor("#0B2266")
+    val PANEL_BOTTOM = Color.parseColor("#061548")
+    val PANEL_EDGE = Color.parseColor("#2A4DB5")
+    val PANEL_EDGE_LIGHT = Color.parseColor("#5B82F0")
+    val GOLD = Color.parseColor("#F2A51A")
     val TXT_OK = Color.parseColor("#8DFF7A")
     val TXT_BAD = Color.parseColor("#FF8A7A")
-    val CAPTION = Color.parseColor("#9FB2CB")
+    val CAPTION = Color.parseColor("#8FA6E6")
     val WHITE_SOFT = Color.parseColor("#E6ECF5")
 
     private var titleFont: Typeface? = null
@@ -61,8 +72,8 @@ object Ui {
     fun dpf(ctx: Context, v: Float): Float = v * ctx.resources.displayMetrics.density
 
     fun window(a: Activity) {
-        a.window.statusBarColor = Color.parseColor("#0A101A")
-        a.window.navigationBarColor = Color.parseColor("#0A101A")
+        a.window.statusBarColor = Color.parseColor("#040B26")
+        a.window.navigationBarColor = Color.parseColor("#040B26")
     }
 
     fun grad(top: Int, bottom: Int, radius: Float = 0f, strokePx: Int = 0, strokeColor: Int = 0): GradientDrawable {
@@ -72,12 +83,10 @@ object Ui {
         return g
     }
 
-    /** Pantalla con el cielo de fondo. */
+    /** Pantalla con el fondo azul noche. */
     fun screen(ctx: Context, content: View): FrameLayout {
         val f = FrameLayout(ctx)
-        val bg = ImageView(ctx)
-        bg.setImageResource(R.drawable.bg_pes)
-        bg.scaleType = ImageView.ScaleType.CENTER_CROP
+        val bg = RetroBg(ctx)
         f.addView(bg, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         f.addView(content, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         return f
@@ -97,29 +106,33 @@ object Ui {
 
     /** Panel negro de datos (como el de altura/edad/pie). */
     fun infoBg(ctx: Context): Drawable =
-        grad(Color.parseColor("#0E1218"), Color.parseColor("#04060A"), dpf(ctx, 3f), dp(ctx, 2), PANEL_EDGE)
+        grad(Color.parseColor("#050E36"), Color.parseColor("#02081F"), dpf(ctx, 3f), dp(ctx, 2), PANEL_EDGE)
 
     private fun flat(ctx: Context, top: Int, bottom: Int, line: Int): GradientDrawable =
         grad(top, bottom, 0f, dp(ctx, 1), line)
 
-    /** Fila gris de lista; al tocar se pone azul. */
+    /** Panel inclinado (paralelogramo) como los ítems del menú. */
+    fun skew(ctx: Context, top: Int, bottom: Int, line: Int, strokeDp: Int = 1, skewDp: Int = 12): Drawable =
+        SkewDrawable(top, bottom, line, dpf(ctx, strokeDp.toFloat()), dpf(ctx, skewDp.toFloat()))
+
+    /** Fila inclinada azul oscuro de lista; al tocar se pone naranja. */
     fun rowStates(ctx: Context): StateListDrawable {
         val s = StateListDrawable()
-        s.addState(intArrayOf(android.R.attr.state_pressed), flat(ctx, SEL_TOP, SEL_BOTTOM, Color.parseColor("#1E4382")))
-        s.addState(intArrayOf(-android.R.attr.state_enabled), flat(ctx, Color.parseColor("#A4A6A8"), Color.parseColor("#8E9092"), ROW_LINE))
-        s.addState(intArrayOf(), flat(ctx, ROW_TOP, ROW_BOTTOM, ROW_LINE))
+        s.addState(intArrayOf(android.R.attr.state_pressed), skew(ctx, SEL_TOP, SEL_BOTTOM, SEL_LINE, 2))
+        s.addState(intArrayOf(-android.R.attr.state_enabled), skew(ctx, Color.parseColor("#0A1A55"), Color.parseColor("#081548"), Color.parseColor("#1F3680")))
+        s.addState(intArrayOf(), skew(ctx, ROW_TOP, ROW_BOTTOM, ROW_LINE))
         return s
     }
 
-    fun rowFlat(ctx: Context, top: Int, bottom: Int, line: Int): Drawable = flat(ctx, top, bottom, line)
-    fun rowNormal(ctx: Context): Drawable = flat(ctx, ROW_TOP, ROW_BOTTOM, ROW_LINE)
-    fun rowSelected(ctx: Context): Drawable = flat(ctx, SEL_TOP, SEL_BOTTOM, Color.parseColor("#1E4382"))
+    fun rowFlat(ctx: Context, top: Int, bottom: Int, line: Int): Drawable = skew(ctx, top, bottom, line)
+    fun rowNormal(ctx: Context): Drawable = skew(ctx, ROW_TOP, ROW_BOTTOM, ROW_LINE)
+    fun rowSelected(ctx: Context): Drawable = skew(ctx, SEL_TOP, SEL_BOTTOM, SEL_LINE, 2)
 
     fun textOnRow(): ColorStateList = ColorStateList(
-        arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(Color.WHITE, INK))
+        arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(INK_DARK, Color.WHITE))
 
     fun softOnRow(): ColorStateList = ColorStateList(
-        arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(Color.parseColor("#E3EDFA"), INK_SOFT))
+        arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(Color.parseColor("#2A3A80"), INK_SOFT))
 
     fun posColor(code: String?): Int = when (code) {
         "GK" -> Color.parseColor("#E6A23C")
@@ -137,7 +150,7 @@ object Ui {
         tv.textSize = sizeSp
         tv.setTextColor(Color.WHITE)
         tv.gravity = Gravity.CENTER
-        val base = grad(Color.parseColor("#2B3542"), Color.parseColor("#0C1118"), dpf(ctx, 3f))
+        val base = grad(Color.parseColor("#17308A"), Color.parseColor("#071242"), dpf(ctx, 3f))
         val under = GradientDrawable()
         under.setColor(accent)
         under.setCornerRadius(dpf(ctx, 3f))
@@ -156,7 +169,7 @@ object Ui {
         tv.textSize = 15f
         tv.gravity = Gravity.CENTER
         tv.setTextColor(Color.WHITE)
-        tv.background = grad(Color.parseColor("#2D3036"), Color.parseColor("#0B0D10"), dpf(ctx, 3f), dp(ctx, 1), Color.parseColor("#4B525C"))
+        tv.background = grad(Color.parseColor("#0A1A55"), Color.parseColor("#040C2E"), dpf(ctx, 3f), dp(ctx, 1), PANEL_EDGE)
         tv.setPadding(dp(ctx, 12), dp(ctx, 8), dp(ctx, 12), dp(ctx, 8))
         return tv
     }
@@ -172,9 +185,9 @@ object Ui {
         tv.setPadding(dp(ctx, 16), dp(ctx, 11), dp(ctx, 16), dp(ctx, 11))
         if (danger) {
             val s = StateListDrawable()
-            s.addState(intArrayOf(android.R.attr.state_pressed), flat(ctx, Color.parseColor("#F08A7C"), Color.parseColor("#C0443A"), Color.parseColor("#6E1D16")))
-            s.addState(intArrayOf(-android.R.attr.state_enabled), flat(ctx, Color.parseColor("#7A6A68"), Color.parseColor("#5E504E"), Color.parseColor("#3E3432")))
-            s.addState(intArrayOf(), flat(ctx, Color.parseColor("#E26B5C"), Color.parseColor("#A12E24"), Color.parseColor("#6E1D16")))
+            s.addState(intArrayOf(android.R.attr.state_pressed), skew(ctx, Color.parseColor("#F08A7C"), Color.parseColor("#C0443A"), Color.parseColor("#6E1D16")))
+            s.addState(intArrayOf(-android.R.attr.state_enabled), skew(ctx, Color.parseColor("#4A3A58"), Color.parseColor("#33283F"), Color.parseColor("#241A2E")))
+            s.addState(intArrayOf(), skew(ctx, Color.parseColor("#D4574A"), Color.parseColor("#8E241C"), Color.parseColor("#5E1812")))
             tv.background = s
             tv.setTextColor(Color.WHITE)
         } else {
@@ -185,7 +198,7 @@ object Ui {
     }
 
     fun inputBg(ctx: Context): Drawable =
-        flat(ctx, Color.parseColor("#D6D8DA"), Color.parseColor("#B6B8BA"), ROW_LINE)
+        flat(ctx, Color.parseColor("#0E2272"), Color.parseColor("#0A1A5C"), ROW_LINE)
 
     /** Color de "calor": cuanto más cerca del jugador secreto, más caliente. */
     fun heat(rank: Int): Int = when {
@@ -198,7 +211,7 @@ object Ui {
     /** Casillero de club con número de orden (grilla gris como la de PES). */
     fun tile(ctx: Context, n: Int, bmp: Bitmap?, name: String): View {
         val f = FrameLayout(ctx)
-        f.background = grad(Color.parseColor("#D2D4D6"), Color.parseColor("#AEB0B2"), 0f, dp(ctx, 1), Color.parseColor("#7E8084"))
+        f.background = grad(Color.parseColor("#E3EAFB"), Color.parseColor("#B9C6E8"), 0f, dp(ctx, 1), Color.parseColor("#3A5FD0"))
         if (bmp != null) {
             val iv = ImageView(ctx)
             iv.scaleType = ImageView.ScaleType.FIT_CENTER
@@ -211,7 +224,7 @@ object Ui {
             tv.typeface = bold
             tv.textSize = 14f
             tv.gravity = Gravity.CENTER
-            tv.setTextColor(INK)
+            tv.setTextColor(INK_DARK)
             tv.setPadding(dp(ctx, 6), dp(ctx, 16), dp(ctx, 6), dp(ctx, 6))
             f.addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
@@ -279,9 +292,9 @@ class HeaderBar(ctx: Context, titleText: String, subtitleText: String?, scoreLab
 
         val crest = FrameLayout(ctx)
         val ring = GradientDrawable()
-        ring.setShape(GradientDrawable.OVAL)
-        ring.setColor(Color.parseColor("#0B1B33"))
-        ring.setStroke(dp(2), Color.parseColor("#C9D3E3"))
+        ring.setColor(Color.parseColor("#E89A00"))
+        ring.setCornerRadius(dp(3).toFloat())
+        ring.setStroke(dp(2), Color.WHITE)
         crest.background = ring
         val logo = ImageView(ctx)
         logo.setImageResource(R.drawable.ic_f_mark)
@@ -330,7 +343,7 @@ class HeaderBar(ctx: Context, titleText: String, subtitleText: String?, scoreLab
             st.text = subtitleText
             st.typeface = Ui.body
             st.textSize = 14f
-            st.setTextColor(Color.parseColor("#C9D3E3"))
+            st.setTextColor(Ui.INK_SOFT)
             st.setPadding(dp(2), dp(4), 0, 0)
             addView(st)
         }
@@ -397,16 +410,16 @@ class OptionRow(ctx: Context, number: Int) : LinearLayout(ctx) {
             }
             State.OFF -> {
                 background = Ui.rowStates(context)
-                nameView.setTextColor(Color.parseColor("#55595E"))
-                numView.setTextColor(Color.parseColor("#55595E"))
+                nameView.setTextColor(Color.parseColor("#5F76B8"))
+                numView.setTextColor(Color.parseColor("#5F76B8"))
             }
             State.CORRECT -> {
-                background = Ui.rowFlat(context, Color.parseColor("#86D874"), Color.parseColor("#3E9A36"), Color.parseColor("#256B20"))
+                background = Ui.rowFlat(context, Color.parseColor("#34B24A"), Color.parseColor("#1B7A2E"), Color.parseColor("#0E4A1A"))
                 nameView.setTextColor(Color.WHITE)
                 numView.setTextColor(Color.WHITE)
             }
             State.WRONG -> {
-                background = Ui.rowFlat(context, Color.parseColor("#EA7464"), Color.parseColor("#A8342A"), Color.parseColor("#6E1D16"))
+                background = Ui.rowFlat(context, Color.parseColor("#D9503F"), Color.parseColor("#8E241C"), Color.parseColor("#5E1812"))
                 nameView.setTextColor(Color.WHITE)
                 numView.setTextColor(Color.WHITE)
             }
@@ -608,4 +621,91 @@ class BarView(ctx: Context, private val pct: Int, private val color: Int) : View
         p.color = Color.argb(80, 255, 255, 255)
         c.drawRect(1f, 1f, fillRight, h / 2f, p)
     }
+}
+
+
+/** Fondo azul noche con franjas diagonales y círculo de cancha, como el menú retro. */
+class RetroBg(ctx: Context) : View(ctx) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val path = Path()
+
+    override fun onDraw(c: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        p.style = Paint.Style.FILL
+        p.color = Ui.BG_BASE
+        c.drawRect(0f, 0f, w, h, p)
+        p.color = Ui.BG_BAND
+        band(c, w, h * 0.30f, h * 0.20f, h * 0.08f)
+        band(c, w, h * 0.72f, h * 0.62f, h * 0.08f)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = Ui.dpf(context, 3f)
+        p.color = Ui.BG_LINE
+        val r = w * 0.30f
+        c.drawCircle(w * 0.88f, h * 0.90f, r, p)
+        c.drawLine(w * 0.88f - r, h * 0.90f, 0f, h * 0.90f, p)
+    }
+
+    private fun band(c: Canvas, w: Float, leftY: Float, rightY: Float, thick: Float) {
+        path.reset()
+        path.moveTo(0f, leftY)
+        path.lineTo(w, rightY)
+        path.lineTo(w, rightY + thick)
+        path.lineTo(0f, leftY + thick)
+        path.close()
+        c.drawPath(path, p)
+    }
+}
+
+/** Paralelogramo con degradé vertical y borde: la forma de los ítems del menú. */
+class SkewDrawable(
+    private val top: Int,
+    private val bottom: Int,
+    line: Int,
+    private val strokePx: Float,
+    private val skewPx: Float
+) : Drawable() {
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val path = Path()
+
+    init {
+        linePaint.style = Paint.Style.STROKE
+        linePaint.strokeWidth = strokePx
+        linePaint.color = line
+    }
+
+    override fun onBoundsChange(b: Rect) {
+        val h = strokePx / 2f
+        val l = b.left + h
+        val t = b.top + h
+        val r = b.right - h
+        val bt = b.bottom - h
+        val s = minOf(skewPx, (r - l) / 3f)
+        path.reset()
+        path.moveTo(l + s, t)
+        path.lineTo(r, t)
+        path.lineTo(r - s, bt)
+        path.lineTo(l, bt)
+        path.close()
+        fillPaint.shader = LinearGradient(0f, t, 0f, bt, top, bottom, Shader.TileMode.CLAMP)
+    }
+
+    override fun draw(c: Canvas) {
+        c.drawPath(path, fillPaint)
+        if (strokePx > 0f) c.drawPath(path, linePaint)
+    }
+
+    override fun setAlpha(alpha: Int) {
+        fillPaint.alpha = alpha
+        linePaint.alpha = alpha
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        fillPaint.colorFilter = colorFilter
+        linePaint.colorFilter = colorFilter
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
