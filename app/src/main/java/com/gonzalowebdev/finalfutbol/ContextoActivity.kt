@@ -104,8 +104,7 @@ class ContextoActivity : Activity() {
         val scroll = ScrollView(this)
         scroll.addView(listBox)
         listFrame = FrameLayout(this)
-        listFrame.background = Ui.panel(this)
-        listFrame.setPadding(dp(8), dp(8), dp(8), dp(8))
+        listFrame.setPadding(0, 0, 0, 0)
         listFrame.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val flp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         flp.topMargin = dp(8)
@@ -116,8 +115,7 @@ class ContextoActivity : Activity() {
         val sugScroll = ScrollView(this)
         sugScroll.addView(sugBox)
         sugFrame = FrameLayout(this)
-        sugFrame.background = Ui.panel(this)
-        sugFrame.setPadding(dp(8), dp(8), dp(8), dp(8))
+        sugFrame.setPadding(0, 0, 0, 0)
         sugFrame.addView(sugScroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         sugFrame.visibility = View.GONE
         val sflp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -200,7 +198,7 @@ class ContextoActivity : Activity() {
     private fun sugRow(s: Sug): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.VERTICAL
-        row.setPadding(dp(14), dp(8), dp(12), dp(8))
+        row.setPadding(dp(22), dp(8), dp(18), dp(8))
         row.isClickable = true
         row.background = Ui.rowStates(this)
         val name = TextView(this)
@@ -319,7 +317,7 @@ class ContextoActivity : Activity() {
                     }
                     fun mark(k: String) = if (r.optBoolean(k)) "✓" else "✗"
                     val detail = "Clubes en común: ${r.getInt("shared_clubs")} · Nac: ${mark("same_nationality")} · " +
-                        "Pos: ${mark("same_position")} · Liga: ${mark("same_league")} · Edad: $age"
+                        "Pos: ${mark("same_position")} · Liga: ${mark("same_league")}\nEdad: $age"
                     val name = r.getString("name")
                     lastName = name
                     guesses.add(Guess(name, r.getInt("rank"), r.getInt("total"), detail))
@@ -328,7 +326,9 @@ class ContextoActivity : Activity() {
                         Scores.submit(this, Scores.CONTEXTO, System.currentTimeMillis(), attempts, Settings.level(this))
                         input.setText("")
                         input.isEnabled = false
-                        setStatus("¡CORRECTO! ERA ${name.uppercase()}.  INTENTOS: $attempts", Ui.TXT_OK)
+                        val gain = Progress.onContextoWin(this, attempts)
+                        Sfx.win(this)
+                        setStatus(Game.winMessage("¡CORRECTO! ERA ${name.uppercase()}.  INTENTOS: $attempts", gain), Ui.TXT_OK)
                         endBtn.text = "NUEVA PARTIDA"
                     }
                     render()
@@ -347,7 +347,7 @@ class ContextoActivity : Activity() {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(12), dp(7), dp(8), dp(7))
+        row.setPadding(dp(22), dp(8), dp(18), dp(8))
         row.background = if (selected) Ui.rowSelected(this) else Ui.rowNormal(this)
 
         val col = LinearLayout(this)
@@ -363,6 +363,7 @@ class ContextoActivity : Activity() {
         detail.text = g.detail
         detail.typeface = Ui.body
         detail.textSize = 12f
+        detail.maxLines = 2
         detail.setTextColor(if (selected) Color.parseColor("#2A3A80") else Ui.INK_SOFT)
         col.addView(detail)
         row.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))

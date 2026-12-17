@@ -37,7 +37,8 @@ class OptionsActivity : Activity() {
         panel.orientation = LinearLayout.VERTICAL
         panel.background = Ui.infoBg(this)
         panel.setPadding(dp(12), dp(8), dp(12), dp(8))
-        panel.addView(Chooser(this, "Dificultad", listOf("FÁCIL", "MEDIO", "DIFÍCIL"), Settings.level(this) - 1) {
+        panel.addView(Chooser(this, "Dificultad", listOf("FÁCIL", "MEDIO", "DIFÍCIL"), Settings.level(this) - 1,
+            { i -> if (i == 2 && Progress.maxDifficulty(this) < 3) "DIFÍCIL SE DESBLOQUEA EN EL NIVEL 3" else null }) {
             Settings.setLevel(this, it + 1)
         })
         panel.addView(divider())
@@ -48,11 +49,15 @@ class OptionsActivity : Activity() {
         panel.addView(Chooser(this, "Alcance", listOf("MUNDO", "ARGENTINO"), Settings.SCOPES.indexOf(Settings.scope(this))) {
             Settings.setScope(this, Settings.SCOPES[it])
         })
+        panel.addView(divider())
+        panel.addView(Chooser(this, "Sonido", listOf("ACTIVADO", "APAGADO"), if (Settings.sound(this)) 0 else 1) {
+            Settings.setSound(this, it == 0)
+        })
         content.addView(panel, LinearLayout.LayoutParams(MATCH, WRAP))
 
         val info = Ui.messageBar(this)
         info.textSize = 13f
-        info.text = "Más dificultad, más puntos por acierto: 10, 15 o 20."
+        info.text = "Más dificultad, más puntos por acierto: 10, 15 o 20. Difícil tiene tiempo límite por ronda y se desbloquea en el nivel 3."
         val ilp = LinearLayout.LayoutParams(MATCH, WRAP)
         ilp.topMargin = dp(10)
         content.addView(info, ilp)

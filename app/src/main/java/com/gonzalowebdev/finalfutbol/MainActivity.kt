@@ -15,6 +15,10 @@ class MainActivity : Activity() {
     private var correctName = ""
     private var answered = false
     private val runId = System.currentTimeMillis()
+    private var streak = 0
+    private var wrongInRound = false
+    private lateinit var timerBar: TimerBar
+    private lateinit var timer: RoundTimer
 
     private lateinit var header: HeaderBar
     private lateinit var imageView: ImageView
@@ -36,6 +40,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        timer.cancel()
         prefetcher.shutdown()
         super.onDestroy()
     }
@@ -67,6 +72,13 @@ class MainActivity : Activity() {
         mlp.bottomMargin = dp(6)
         body.addView(messageView, mlp)
 
+        timerBar = TimerBar(this)
+        timerBar.visibility = View.GONE
+        val tlp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(6))
+        tlp.bottomMargin = dp(6)
+        body.addView(timerBar, tlp)
+        timer = RoundTimer(timerBar) { onTimeout() }
+
         retryButton = Ui.button(this, "REINTENTAR")
         retryButton.visibility = View.GONE
         retryButton.setOnClickListener { loadRound() }
@@ -89,6 +101,7 @@ class MainActivity : Activity() {
 
     private fun loadRound() {
         answered = false
+        timer.hide()
         retryButton.visibility = View.GONE
         setMessage("CARGANDO...", Color.WHITE)
         imageView.setImageDrawable(null)
@@ -116,23 +129,43 @@ class MainActivity : Activity() {
             row.show(if (o == null) OptionRow.State.OFF else OptionRow.State.NORMAL)
             row.setOnClickListener { onAnswer(row) }
         }
+        wrongInRound = false
+        if (Settings.level(this) == 3) timer.start(15000L) else timer.hide()
     }
 
     private fun onAnswer(row: OptionRow) {
         if (answered) return
         if (row.text == correctName) {
             answered = true
-            val pts = Settings.points(this)
+            timer.cancel()
+            if (!wrongInRound) streak++
+            val mult = Progress.multiplier(streak)
+            val pts = Math.round(Settings.points(this) * mult).toInt()
             score += pts
             header.setScore(score.toString())
             Scores.submit(this, Scores.PHOTO, runId, score, Settings.level(this))
-            setMessage("¡CORRECTO!  +$pts", Ui.TXT_OK)
+            val gain = Progress.onCorrect(this, Scores.PHOTO, Settings.level(this), Settings.scope(this), streak, pts)
+            Game.celebrate(this, gain)
+            setMessage(Game.message(pts, mult, streak, gain), Ui.TXT_OK)
             rows.forEach { if (it !== row) it.show(OptionRow.State.OFF) }
             row.show(OptionRow.State.CORRECT)
-            row.postDelayed({ loadRound() }, 700)
+            row.postDelayed({ loadRound() }, Game.delay(gain))
         } else {
+            wrongInRound = true
+            streak = 0
             row.show(OptionRow.State.WRONG)
             setMessage("INCORRECTO", Ui.TXT_BAD)
+            Sfx.bad(this)
         }
+    }
+
+    private fun onTimeout() {
+        if (answered) return
+        answered = true
+        streak = 0
+        rows.forEach { it.show(if (it.text == correctName) OptionRow.State.CORRECT else OptionRow.State.OFF) }
+        setMessage("SE ACABÓ EL TIEMPO", Ui.TXT_BAD)
+        Sfx.bad(this)
+        messageView.postDelayed({ loadRound() }, 1400)
     }
 }

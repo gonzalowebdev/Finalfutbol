@@ -11,7 +11,7 @@ object Settings {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun level(ctx: Context): Int = prefs(ctx).getInt("level", 2).coerceIn(1, 3)
+    fun level(ctx: Context): Int = prefs(ctx).getInt("level", 2).coerceIn(1, 3).coerceAtMost(Progress.maxDifficulty(ctx))
     fun setLevel(ctx: Context, v: Int) { prefs(ctx).edit().putInt("level", v).apply() }
 
     fun pool(ctx: Context): String {
@@ -25,6 +25,9 @@ object Settings {
         return if (s in SCOPES) s else "world"
     }
     fun setScope(ctx: Context, v: String) { prefs(ctx).edit().putString("scope", v).apply() }
+
+    fun sound(ctx: Context): Boolean = prefs(ctx).getBoolean("sound", true)
+    fun setSound(ctx: Context, v: Boolean) { prefs(ctx).edit().putBoolean("sound", v).apply() }
 
     fun lastMode(ctx: Context): String {
         val m = prefs(ctx).getString("last_mode", "photo") ?: "photo"

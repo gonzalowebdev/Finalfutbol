@@ -42,7 +42,7 @@ class MenuActivity : Activity() {
 
     private fun items() = listOf(
         Item(Scores.PHOTO, "¿QUIÉN ES?", "Adiviná por la foto",
-            "Mirá la foto y elegí entre tres nombres. Cada acierto suma puntos.",
+            "Mirá la foto y elegí entre tres nombres. Cada acierto suma puntos y rachas.",
             "FOTO", Ui.posColor("GK"), MainActivity::class.java),
         Item(Scores.CAREER, "TRAYECTORIA", "Adiviná por los clubes",
             "Mirá los escudos de los clubes donde jugó y elegí al jugador.",
@@ -53,8 +53,11 @@ class MenuActivity : Activity() {
         Item("ranking", "RANKING", "Tus mejores puntajes",
             "Tus mejores partidas en cada modalidad.",
             "TOP", Ui.GOLD, RankingActivity::class.java),
-        Item("options", "OPCIONES", "Dificultad y jugadores",
-            "Elegí la dificultad y el tipo de jugadores, o borrá tu ranking.",
+        Item("achievements", "LOGROS", "Medallas y XP extra",
+            "Cumplí desafíos para desbloquear logros y ganar XP extra.",
+            "TROFEOS", Ui.posColor("DMF"), AchievementsActivity::class.java),
+        Item("options", "OPCIONES", "Dificultad, jugadores y sonido",
+            "Elegí la dificultad, el tipo de jugadores y el sonido, o borrá tu ranking.",
             "AJUSTES", Ui.CAPTION, OptionsActivity::class.java)
     )
 
@@ -70,12 +73,13 @@ class MenuActivity : Activity() {
 
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
-        content.setPadding(dp(12), dp(6), dp(12), dp(14))
+        content.setPadding(dp(12), dp(4), dp(12), dp(14))
 
-        val list = LinearLayout(this)
-        list.orientation = LinearLayout.VERTICAL
-        all.forEachIndexed { i, it -> list.addView(row(i + 1, it, it.key == last)) }
-        content.addView(list, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        content.addView(levelBar(), LinearLayout.LayoutParams(MATCH, WRAP))
+
+        all.forEachIndexed { i, item -> content.addView(row(i + 1, item, item.key == last)) }
+
+        content.addView(View(this), LinearLayout.LayoutParams(MATCH, 0, 1f))
 
         val bar = Ui.messageBar(this)
         bar.textSize = 14f
@@ -103,16 +107,51 @@ class MenuActivity : Activity() {
         return root
     }
 
+    private fun levelBar(): View {
+        val xp = Progress.xp(this)
+        val l = Progress.levelFor(xp)
+        val start = Progress.levelStart(l)
+        val need = Progress.levelStart(l + 1) - start
+        val got = xp - start
+
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(dp(4), dp(2), dp(4), dp(10))
+
+        val line = LinearLayout(this)
+        line.orientation = LinearLayout.HORIZONTAL
+        val left = TextView(this)
+        left.text = "NIVEL " + l + " · " + Progress.title(l)
+        left.typeface = Ui.title
+        left.textSize = 15f
+        left.setTextColor(Color.WHITE)
+        line.addView(left, LinearLayout.LayoutParams(0, WRAP, 1f))
+        val right = TextView(this)
+        right.text = got.toString() + "/" + need + " XP"
+        right.typeface = Ui.body
+        right.textSize = 13f
+        right.setTextColor(Ui.CAPTION)
+        right.gravity = Gravity.END
+        line.addView(right, LinearLayout.LayoutParams(WRAP, WRAP))
+        box.addView(line)
+
+        val pct = (got * 100 / need).coerceIn(2, 100)
+        val blp = LinearLayout.LayoutParams(MATCH, dp(8))
+        blp.topMargin = dp(4)
+        box.addView(BarView(this, pct, Ui.GOLD), blp)
+        return box
+    }
+
     private fun row(n: Int, item: Item, selected: Boolean): View {
         val r = ModeRow(this, n, item.title, item.short, item.tag, item.color, selected)
-        r.minimumHeight = dp(64)
+        r.minimumHeight = dp(68)
         r.setOnClickListener {
             if (item.key == Scores.PHOTO || item.key == Scores.CAREER || item.key == Scores.CONTEXTO) {
                 Settings.setLastMode(this, item.key)
             }
             startActivity(Intent(this, item.target))
         }
-        val lp = LinearLayout.LayoutParams(MATCH, 0, 1f)
+        val lp = LinearLayout.LayoutParams(MATCH, WRAP)
         lp.bottomMargin = dp(6)
         r.layoutParams = lp
         return r

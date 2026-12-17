@@ -24,6 +24,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import kotlin.math.ln
 import kotlin.math.max
 
@@ -488,7 +489,7 @@ class PitchView(ctx: Context) : View(ctx) {
 }
 
 /** Selector con flechas doradas: ◀ VALOR ▶ */
-class Chooser(ctx: Context, caption: String, private val options: List<String>, index: Int, private val onChange: (Int) -> Unit) : LinearLayout(ctx) {
+class Chooser(ctx: Context, caption: String, private val options: List<String>, index: Int, private val allow: ((Int) -> String?)? = null, private val onChange: (Int) -> Unit) : LinearLayout(ctx) {
     private var idx = index
     private val valueView = TextView(ctx)
 
@@ -528,9 +529,15 @@ class Chooser(ctx: Context, caption: String, private val options: List<String>, 
         iv.setPadding(dp(8), dp(6), dp(8), dp(6))
         f.addView(iv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         f.setOnClickListener {
-            idx = (idx + (if (forward) 1 else options.size - 1)) % options.size
-            refresh()
-            onChange(idx)
+            val next = (idx + (if (forward) 1 else options.size - 1)) % options.size
+            val msg = allow?.invoke(next)
+            if (msg != null) {
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            } else {
+                idx = next
+                refresh()
+                onChange(idx)
+            }
         }
         return f
     }
