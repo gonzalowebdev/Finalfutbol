@@ -22,7 +22,7 @@ class MenuActivity : Activity() {
         val title: String,
         val short: String,
         val long: String,
-        val tag: String,
+        val icon: Int,
         val color: Int,
         val target: Class<*>
     )
@@ -43,22 +43,22 @@ class MenuActivity : Activity() {
     private fun items() = listOf(
         Item(Scores.PHOTO, "¿QUIÉN ES?", "Adiviná por la foto",
             "Mirá la foto y elegí entre tres nombres. Cada acierto suma puntos y rachas.",
-            "FOTO", Ui.posColor("GK"), MainActivity::class.java),
+            R.drawable.ic_mode_photo, Ui.posColor("GK"), MainActivity::class.java),
         Item(Scores.CAREER, "TRAYECTORIA", "Adiviná por los clubes",
             "Mirá los escudos de los clubes donde jugó y elegí al jugador.",
-            "CLUBES", Ui.posColor("CB"), CareerActivity::class.java),
+            R.drawable.ic_mode_clubs, Ui.posColor("CB"), CareerActivity::class.java),
         Item(Scores.CONTEXTO, "CONTEXTO FUTBOLERO", "Encontrá al jugador secreto",
             "Probá jugadores: cuanto más cerca del secreto, más caliente.",
-            "CALOR", Ui.posColor("CF"), ContextoActivity::class.java),
+            R.drawable.ic_mode_heat, Ui.posColor("CF"), ContextoActivity::class.java),
         Item("ranking", "RANKING", "Tus mejores puntajes",
             "Tus mejores partidas en cada modalidad.",
-            "TOP", Ui.GOLD, RankingActivity::class.java),
+            R.drawable.ic_mode_top, Ui.GOLD, RankingActivity::class.java),
         Item("achievements", "LOGROS", "Medallas y XP extra",
             "Cumplí desafíos para desbloquear logros y ganar XP extra.",
-            "TROFEOS", Ui.posColor("DMF"), AchievementsActivity::class.java),
+            R.drawable.ic_mode_trophy, Ui.posColor("DMF"), AchievementsActivity::class.java),
         Item("options", "OPCIONES", "Dificultad, jugadores y sonido",
             "Elegí la dificultad, el tipo de jugadores y el sonido, o borrá tu ranking.",
-            "AJUSTES", Ui.CAPTION, OptionsActivity::class.java)
+            R.drawable.ic_mode_settings, Ui.CAPTION, OptionsActivity::class.java)
     )
 
     private fun build(): View {
@@ -77,7 +77,7 @@ class MenuActivity : Activity() {
 
         content.addView(levelBar(), LinearLayout.LayoutParams(MATCH, WRAP))
 
-        all.forEachIndexed { i, item -> content.addView(row(i + 1, item, item.key == last)) }
+        all.forEach { item -> content.addView(row(item, item.key == last)) }
 
         content.addView(View(this), LinearLayout.LayoutParams(MATCH, 0, 1f))
 
@@ -142,8 +142,8 @@ class MenuActivity : Activity() {
         return box
     }
 
-    private fun row(n: Int, item: Item, selected: Boolean): View {
-        val r = ModeRow(this, n, item.title, item.short, item.tag, item.color, selected)
+    private fun row(item: Item, selected: Boolean): View {
+        val r = ModeRow(this, item.title, item.short, item.icon, item.color, selected)
         r.minimumHeight = dp(68)
         r.setOnClickListener {
             if (item.key == Scores.PHOTO || item.key == Scores.CAREER || item.key == Scores.CONTEXTO) {

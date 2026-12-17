@@ -63,7 +63,7 @@ class AchievementsActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.minimumHeight = dp(58)
-        row.setPadding(dp(22), dp(8), dp(18), dp(8))
+        row.setPadding(dp(30), dp(9), dp(26), dp(9))
         row.background = if (done) Ui.rowSelected(this) else Ui.rowNormal(this)
 
         val col = LinearLayout(this)

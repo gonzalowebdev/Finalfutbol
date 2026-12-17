@@ -358,14 +358,13 @@ class OptionRow(ctx: Context, number: Int) : LinearLayout(ctx) {
     enum class State { NORMAL, CORRECT, WRONG, OFF }
 
     private val nameView = TextView(ctx)
-    private val numView = TextView(ctx)
     private val tagBox = FrameLayout(ctx)
 
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = Ui.dp(ctx, 54)
-        setPadding(Ui.dp(ctx, 14), Ui.dp(ctx, 6), Ui.dp(ctx, 10), Ui.dp(ctx, 6))
+        setPadding(Ui.dp(ctx, 30), Ui.dp(ctx, 6), Ui.dp(ctx, 28), Ui.dp(ctx, 6))
         isClickable = true
 
         nameView.typeface = Ui.body
@@ -374,17 +373,8 @@ class OptionRow(ctx: Context, number: Int) : LinearLayout(ctx) {
         nameView.isDuplicateParentStateEnabled = true
         addView(nameView, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 
-        numView.text = number.toString()
-        numView.typeface = Ui.body
-        numView.textSize = 20f
-        numView.gravity = Gravity.END
-        numView.isDuplicateParentStateEnabled = true
-        val nlp = LayoutParams(Ui.dp(ctx, 28), LayoutParams.WRAP_CONTENT)
-        nlp.leftMargin = Ui.dp(ctx, 6)
-        addView(numView, nlp)
-
         val tlp = LayoutParams(Ui.dp(ctx, 54), LayoutParams.WRAP_CONTENT)
-        tlp.leftMargin = Ui.dp(ctx, 8)
+        tlp.leftMargin = Ui.dp(ctx, 10)
         addView(tagBox, tlp)
         show(State.NORMAL)
     }
@@ -407,22 +397,18 @@ class OptionRow(ctx: Context, number: Int) : LinearLayout(ctx) {
             State.NORMAL -> {
                 background = Ui.rowStates(context)
                 nameView.setTextColor(Ui.textOnRow())
-                numView.setTextColor(Ui.softOnRow())
             }
             State.OFF -> {
                 background = Ui.rowStates(context)
                 nameView.setTextColor(Color.parseColor("#5F76B8"))
-                numView.setTextColor(Color.parseColor("#5F76B8"))
             }
             State.CORRECT -> {
                 background = Ui.rowFlat(context, Color.parseColor("#34B24A"), Color.parseColor("#1B7A2E"), Color.parseColor("#0E4A1A"))
                 nameView.setTextColor(Color.WHITE)
-                numView.setTextColor(Color.WHITE)
             }
             State.WRONG -> {
                 background = Ui.rowFlat(context, Color.parseColor("#D9503F"), Color.parseColor("#8E241C"), Color.parseColor("#5E1812"))
                 nameView.setTextColor(Color.WHITE)
-                numView.setTextColor(Color.WHITE)
             }
         }
     }
@@ -546,11 +532,11 @@ class Chooser(ctx: Context, caption: String, private val options: List<String>, 
 }
 
 /** Fila de modo del menú: título, descripción, número y etiqueta de color. */
-class ModeRow(ctx: Context, number: Int, titleText: String, desc: String, tagLabel: String, tagColor: Int, selected: Boolean = false) : LinearLayout(ctx) {
+class ModeRow(ctx: Context, titleText: String, desc: String, iconRes: Int, iconColor: Int, selected: Boolean = false) : LinearLayout(ctx) {
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(Ui.dp(ctx, 16), Ui.dp(ctx, 9), Ui.dp(ctx, 12), Ui.dp(ctx, 9))
+        setPadding(Ui.dp(ctx, 30), Ui.dp(ctx, 10), Ui.dp(ctx, 28), Ui.dp(ctx, 10))
         isClickable = true
         background = if (selected) Ui.rowSelected(ctx) else Ui.rowStates(ctx)
         val titleColor: ColorStateList = if (selected) ColorStateList.valueOf(Ui.INK_DARK) else Ui.textOnRow()
@@ -574,20 +560,15 @@ class ModeRow(ctx: Context, number: Int, titleText: String, desc: String, tagLab
         col.addView(d)
         addView(col, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 
-        val n = TextView(ctx)
-        n.text = number.toString()
-        n.typeface = Ui.body
-        n.textSize = 28f
-        n.gravity = Gravity.END
-        n.setTextColor(softColor)
-        n.isDuplicateParentStateEnabled = true
-        val nlp = LayoutParams(Ui.dp(ctx, 30), LayoutParams.WRAP_CONTENT)
-        nlp.leftMargin = Ui.dp(ctx, 6)
-        addView(n, nlp)
-
-        val tlp = LayoutParams(Ui.dp(ctx, 76), LayoutParams.WRAP_CONTENT)
-        tlp.leftMargin = Ui.dp(ctx, 8)
-        addView(Ui.tag(ctx, tagLabel, tagColor, 70, 15f), tlp)
+        val icon = ImageView(ctx)
+        icon.setImageResource(iconRes)
+        icon.scaleType = ImageView.ScaleType.FIT_CENTER
+        icon.isDuplicateParentStateEnabled = true
+        icon.imageTintList = if (selected) ColorStateList.valueOf(Ui.INK_DARK) else ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(Ui.INK_DARK, iconColor))
+        val ilp = LayoutParams(Ui.dp(ctx, 34), Ui.dp(ctx, 34))
+        ilp.leftMargin = Ui.dp(ctx, 8)
+        addView(icon, ilp)
     }
 }
 

@@ -93,7 +93,7 @@ class RankingActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.minimumHeight = dp(46)
-        row.setPadding(dp(16), dp(6), dp(12), dp(6))
+        row.setPadding(dp(30), dp(7), dp(26), dp(7))
         row.background = if (top) Ui.rowSelected(this) else Ui.rowNormal(this)
 
         val num = label(n.toString(), 20f, soft)

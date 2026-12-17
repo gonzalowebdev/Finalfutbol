@@ -198,7 +198,7 @@ class ContextoActivity : Activity() {
     private fun sugRow(s: Sug): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.VERTICAL
-        row.setPadding(dp(22), dp(8), dp(18), dp(8))
+        row.setPadding(dp(30), dp(8), dp(26), dp(8))
         row.isClickable = true
         row.background = Ui.rowStates(this)
         val name = TextView(this)
@@ -347,7 +347,7 @@ class ContextoActivity : Activity() {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(22), dp(8), dp(18), dp(8))
+        row.setPadding(dp(30), dp(9), dp(26), dp(9))
         row.background = if (selected) Ui.rowSelected(this) else Ui.rowNormal(this)
 
         val col = LinearLayout(this)
