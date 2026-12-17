@@ -539,13 +539,15 @@ class Chooser(ctx: Context, caption: String, private val options: List<String>, 
 }
 
 /** Fila de modo del menú: título, descripción, número y etiqueta de color. */
-class ModeRow(ctx: Context, number: Int, titleText: String, desc: String, tagLabel: String, tagColor: Int) : LinearLayout(ctx) {
+class ModeRow(ctx: Context, number: Int, titleText: String, desc: String, tagLabel: String, tagColor: Int, selected: Boolean = false) : LinearLayout(ctx) {
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(Ui.dp(ctx, 16), Ui.dp(ctx, 9), Ui.dp(ctx, 12), Ui.dp(ctx, 9))
         isClickable = true
-        background = Ui.rowStates(ctx)
+        background = if (selected) Ui.rowSelected(ctx) else Ui.rowStates(ctx)
+        val titleColor: ColorStateList = if (selected) ColorStateList.valueOf(Ui.INK_DARK) else Ui.textOnRow()
+        val softColor: ColorStateList = if (selected) ColorStateList.valueOf(Color.parseColor("#2A3A80")) else Ui.softOnRow()
 
         val col = LinearLayout(ctx)
         col.orientation = VERTICAL
@@ -553,14 +555,14 @@ class ModeRow(ctx: Context, number: Int, titleText: String, desc: String, tagLab
         t.text = titleText
         t.typeface = Ui.body
         t.textSize = 26f
-        t.setTextColor(Ui.textOnRow())
+        t.setTextColor(titleColor)
         t.isDuplicateParentStateEnabled = true
         col.addView(t)
         val d = TextView(ctx)
         d.text = desc
         d.typeface = Ui.body
         d.textSize = 15f
-        d.setTextColor(Ui.softOnRow())
+        d.setTextColor(softColor)
         d.isDuplicateParentStateEnabled = true
         col.addView(d)
         addView(col, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
@@ -570,7 +572,7 @@ class ModeRow(ctx: Context, number: Int, titleText: String, desc: String, tagLab
         n.typeface = Ui.body
         n.textSize = 28f
         n.gravity = Gravity.END
-        n.setTextColor(Ui.softOnRow())
+        n.setTextColor(softColor)
         n.isDuplicateParentStateEnabled = true
         val nlp = LayoutParams(Ui.dp(ctx, 30), LayoutParams.WRAP_CONTENT)
         nlp.leftMargin = Ui.dp(ctx, 6)

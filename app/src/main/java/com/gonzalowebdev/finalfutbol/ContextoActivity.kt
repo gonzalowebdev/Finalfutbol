@@ -325,6 +325,7 @@ class ContextoActivity : Activity() {
                     guesses.add(Guess(name, r.getInt("rank"), r.getInt("total"), detail))
                     if (r.optBoolean("won")) {
                         finished = true
+                        Scores.submit(this, Scores.CONTEXTO, System.currentTimeMillis(), attempts, Settings.level(this))
                         input.setText("")
                         input.isEnabled = false
                         setStatus("¡CORRECTO! ERA ${name.uppercase()}.  INTENTOS: $attempts", Ui.TXT_OK)

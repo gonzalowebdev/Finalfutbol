@@ -26,6 +26,12 @@ object Settings {
     }
     fun setScope(ctx: Context, v: String) { prefs(ctx).edit().putString("scope", v).apply() }
 
+    fun lastMode(ctx: Context): String {
+        val m = prefs(ctx).getString("last_mode", "photo") ?: "photo"
+        return if (m in listOf("photo", "career", "contexto")) m else "photo"
+    }
+    fun setLastMode(ctx: Context, v: String) { prefs(ctx).edit().putString("last_mode", v).apply() }
+
     fun levelName(level: Int) = when (level) { 1 -> "FÁCIL"; 3 -> "DIFÍCIL"; else -> "MEDIO" }
     fun poolName(pool: String) = when (pool) { "legend" -> "LEYENDAS"; "all" -> "TODOS"; else -> "ACTUALES" }
     fun scopeName(scope: String) = if (scope == "ar") "ARGENTINO" else "MUNDO"

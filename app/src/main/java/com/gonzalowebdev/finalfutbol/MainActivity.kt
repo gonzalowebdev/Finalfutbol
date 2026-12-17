@@ -14,6 +14,7 @@ class MainActivity : Activity() {
     private var score = 0
     private var correctName = ""
     private var answered = false
+    private val runId = System.currentTimeMillis()
 
     private lateinit var header: HeaderBar
     private lateinit var imageView: ImageView
@@ -124,6 +125,7 @@ class MainActivity : Activity() {
             val pts = Settings.points(this)
             score += pts
             header.setScore(score.toString())
+            Scores.submit(this, Scores.PHOTO, runId, score, Settings.level(this))
             setMessage("¡CORRECTO!  +$pts", Ui.TXT_OK)
             rows.forEach { if (it !== row) it.show(OptionRow.State.OFF) }
             row.show(OptionRow.State.CORRECT)
