@@ -530,7 +530,7 @@ class ModeRow(ctx: Context, number: Int, titleText: String, desc: String, tagLab
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(Ui.dp(ctx, 14), Ui.dp(ctx, 9), Ui.dp(ctx, 10), Ui.dp(ctx, 9))
+        setPadding(Ui.dp(ctx, 16), Ui.dp(ctx, 9), Ui.dp(ctx, 12), Ui.dp(ctx, 9))
         isClickable = true
         background = Ui.rowStates(ctx)
 
@@ -539,14 +539,14 @@ class ModeRow(ctx: Context, number: Int, titleText: String, desc: String, tagLab
         val t = TextView(ctx)
         t.text = titleText
         t.typeface = Ui.body
-        t.textSize = 22f
+        t.textSize = 26f
         t.setTextColor(Ui.textOnRow())
         t.isDuplicateParentStateEnabled = true
         col.addView(t)
         val d = TextView(ctx)
         d.text = desc
         d.typeface = Ui.body
-        d.textSize = 13f
+        d.textSize = 15f
         d.setTextColor(Ui.softOnRow())
         d.isDuplicateParentStateEnabled = true
         col.addView(d)
@@ -555,17 +555,17 @@ class ModeRow(ctx: Context, number: Int, titleText: String, desc: String, tagLab
         val n = TextView(ctx)
         n.text = number.toString()
         n.typeface = Ui.body
-        n.textSize = 22f
+        n.textSize = 28f
         n.gravity = Gravity.END
         n.setTextColor(Ui.softOnRow())
         n.isDuplicateParentStateEnabled = true
-        val nlp = LayoutParams(Ui.dp(ctx, 26), LayoutParams.WRAP_CONTENT)
+        val nlp = LayoutParams(Ui.dp(ctx, 30), LayoutParams.WRAP_CONTENT)
         nlp.leftMargin = Ui.dp(ctx, 6)
         addView(n, nlp)
 
-        val tlp = LayoutParams(Ui.dp(ctx, 62), LayoutParams.WRAP_CONTENT)
+        val tlp = LayoutParams(Ui.dp(ctx, 76), LayoutParams.WRAP_CONTENT)
         tlp.leftMargin = Ui.dp(ctx, 8)
-        addView(Ui.tag(ctx, tagLabel, tagColor, 58, 13f), tlp)
+        addView(Ui.tag(ctx, tagLabel, tagColor, 70, 15f), tlp)
     }
 }
 

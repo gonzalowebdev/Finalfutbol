@@ -252,7 +252,8 @@ class ContextoActivity : Activity() {
         setStatus("ELIGIENDO JUGADOR SECRETO...", Color.WHITE)
         thread {
             try {
-                val qid = Supabase.rpc("contexto_new", Settings.body(this)) as String
+                val qid = Supabase.rpc("contexto_new", Settings.body(this).put("p_exclude", Recent.json(this, "contexto"))) as String
+                Recent.add(this, "contexto", qid)
                 ui.post {
                     secret = qid
                     finished = false

@@ -16,6 +16,15 @@ class CareerRound(val name: String, val pos: String?, val wrong: List<Opt>, val 
 /** Arma una ronda completa (datos + imágenes) lista para mostrar. */
 object Rounds {
     private val logoPool = Executors.newFixedThreadPool(6)
+    private val lock = Any()
+
+    /** Pide una ronda excluyendo los jugadores recientes y registra el elegido. */
+    private fun pick(ctx: Context, fn: String, key: String): JSONObject = synchronized(lock) {
+        val body = Settings.body(ctx).put("p_exclude", Recent.json(ctx, key))
+        val r = Supabase.rpc(fn, body) as JSONObject
+        Recent.add(ctx, key, r.getString("qid"))
+        r
+    }
 
     private fun pos(o: JSONObject): String? = if (o.isNull("pos")) null else o.getString("pos")
 
@@ -26,7 +35,7 @@ object Rounds {
         var last: Exception? = null
         repeat(3) {
             try {
-                val r = Supabase.rpc("quiz_photo_round", Settings.body(ctx)) as JSONObject
+                val r = pick(ctx, "quiz_photo_round", "photo")
                 val bmp = Supabase.bitmap(r.getString("image_url"))
                 return PhotoRound(r.getString("name"), pos(r), opts(r.getJSONArray("wrong")), bmp)
             } catch (e: Exception) {
@@ -37,7 +46,7 @@ object Rounds {
     }
 
     fun career(ctx: Context): CareerRound {
-        val r = Supabase.rpc("quiz_career_round", Settings.body(ctx)) as JSONObject
+        val r = pick(ctx, "quiz_career_round", "career")
         val arr = r.getJSONArray("clubs")
         val items = (0 until arr.length()).map { arr.getJSONObject(it) }
         // Los escudos se bajan en paralelo; si alguno tarda o falla, se muestra el nombre del club

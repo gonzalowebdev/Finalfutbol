@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -27,7 +28,7 @@ class MenuActivity : Activity() {
 
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
-        content.setPadding(dp(12), dp(6), dp(12), dp(12))
+        content.setPadding(dp(12), dp(6), dp(12), dp(14))
 
         // Cancha con la formación + panel de opciones (como la pantalla de equipo de PES)
         val top = LinearLayout(this)
@@ -35,7 +36,7 @@ class MenuActivity : Activity() {
 
         val left = LinearLayout(this)
         left.orientation = LinearLayout.VERTICAL
-        left.addView(PitchView(this), LinearLayout.LayoutParams(dp(150), dp(100)))
+        left.addView(PitchView(this), LinearLayout.LayoutParams(dp(158), dp(106)))
         left.addView(formationRow())
         top.addView(left, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
@@ -59,27 +60,20 @@ class MenuActivity : Activity() {
         top.addView(panel, plp)
         content.addView(top)
 
-        // Lista de modos
+        // Lista de modos: se reparten todo el alto que queda
         val modes = LinearLayout(this)
         modes.orientation = LinearLayout.VERTICAL
         modes.addView(modeRow(1, "¿QUIÉN ES?", "Adiviná al jugador por su foto", "FOTO", Ui.posColor("GK"), MainActivity::class.java))
         modes.addView(modeRow(2, "TRAYECTORIA", "Adiviná al jugador por los escudos de sus clubes", "CLUBES", Ui.posColor("CB"), CareerActivity::class.java))
         modes.addView(modeRow(3, "CONTEXTO FUTBOLERO", "Encontrá al jugador secreto por cercanía", "RANKING", Ui.posColor("CF"), ContextoActivity::class.java))
-        val mlp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        mlp.topMargin = dp(12)
+        val mlp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        mlp.topMargin = dp(14)
         content.addView(modes, mlp)
 
-        val foot = TextView(this)
-        foot.text = "LAS OPCIONES DE ARRIBA VALEN PARA LOS TRES MODOS"
-        foot.typeface = Ui.body
-        foot.textSize = 12f
-        foot.setTextColor(Ui.CAPTION)
-        foot.gravity = Gravity.CENTER
-        foot.setPadding(0, dp(12), 0, 0)
-        content.addView(foot)
-
-        root.addView(ScrollView(this).apply { addView(content) },
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        val scroll = ScrollView(this)
+        scroll.isFillViewport = true
+        scroll.addView(content, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(Ui.screen(this, root))
     }
 
@@ -121,8 +115,9 @@ class MenuActivity : Activity() {
     private fun modeRow(n: Int, name: String, desc: String, tag: String, color: Int, target: Class<*>): View {
         val row = ModeRow(this, n, name, desc, tag, color)
         row.setOnClickListener { startActivity(Intent(this, target)) }
-        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        lp.bottomMargin = dp(4)
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        lp.bottomMargin = dp(6)
+        row.minimumHeight = dp(92)
         row.layoutParams = lp
         return row
     }
