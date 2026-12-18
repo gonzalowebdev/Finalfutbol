@@ -13,6 +13,7 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -23,7 +24,10 @@ import kotlin.concurrent.thread
 
 class ContextoActivity : Activity() {
 
-    private class Guess(val name: String, val rank: Int, val total: Int, val detail: String)
+    private class Guess(
+        val name: String, val rank: Int, val total: Int,
+        val nat: Boolean, val pos: Boolean, val league: Boolean, val older: Boolean?, val clubs: Int
+    )
     private class Sug(val qid: String, val name: String, val sub: String)
 
     private val ui = Handler(Looper.getMainLooper())
@@ -257,7 +261,7 @@ class ContextoActivity : Activity() {
                     finished = false
                     input.isEnabled = true
                     endBtn.isEnabled = true
-                    setStatus("Escribí un jugador y elegilo de la lista. El número es el ranking: #1 es el más parecido (clubes, nacionalidad, posición, edad y altura).", Color.WHITE)
+                    setStatus("Escribí un jugador y elegilo de la lista. El número es el ranking: #1 es el más parecido. Los íconos se encienden si coincide: nacionalidad, posición, liga y clubes (con la cantidad). La flecha indica si el secreto es mayor o menor.", Color.WHITE)
                 }
             } catch (e: Exception) {
                 ui.post {
@@ -310,17 +314,12 @@ class ContextoActivity : Activity() {
                 ui.post {
                     attempts++
                     header.setScore(attempts.toString())
-                    val age = when {
-                        r.isNull("secret_is_older") -> "?"
-                        r.getBoolean("secret_is_older") -> "↑ el secreto es mayor"
-                        else -> "↓ el secreto es menor"
-                    }
-                    fun mark(k: String) = if (r.optBoolean(k)) "✓" else "✗"
-                    val detail = "Clubes en común: ${r.getInt("shared_clubs")} · Nac: ${mark("same_nationality")} · " +
-                        "Pos: ${mark("same_position")} · Liga: ${mark("same_league")}\nEdad: $age"
+                    val older: Boolean? = if (r.isNull("secret_is_older")) null else r.getBoolean("secret_is_older")
                     val name = r.getString("name")
                     lastName = name
-                    guesses.add(Guess(name, r.getInt("rank"), r.getInt("total"), detail))
+                    guesses.add(Guess(name, r.getInt("rank"), r.getInt("total"),
+                        r.optBoolean("same_nationality"), r.optBoolean("same_position"), r.optBoolean("same_league"),
+                        older, r.getInt("shared_clubs")))
                     if (r.optBoolean("won")) {
                         finished = true
                         Scores.submit(this, Scores.CONTEXTO, System.currentTimeMillis(), attempts, Settings.level(this))
@@ -359,13 +358,10 @@ class ContextoActivity : Activity() {
         name.maxLines = 1
         name.setTextColor(if (selected) Ui.INK_DARK else Ui.INK)
         col.addView(name)
-        val detail = TextView(this)
-        detail.text = g.detail
-        detail.typeface = Ui.body
-        detail.textSize = 12f
-        detail.maxLines = 2
-        detail.setTextColor(if (selected) Color.parseColor("#2A3A80") else Ui.INK_SOFT)
-        col.addView(detail)
+        val strip = iconStrip(g, selected)
+        val slp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        slp.topMargin = dp(4)
+        col.addView(strip, slp)
         row.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
         val box = RankBox(this, g.rank, g.total)
@@ -377,6 +373,40 @@ class ContextoActivity : Activity() {
         lp.setMargins(0, dp(2), 0, dp(2))
         row.layoutParams = lp
         return row
+    }
+
+    /** Íconos apagados por defecto; se encienden cuando el jugador coincide con el secreto. */
+    private fun iconStrip(g: Guess, selected: Boolean): View {
+        val on = if (selected) Ui.INK_DARK else Color.parseColor("#5BE37D")
+        val arrow = if (selected) Ui.INK_DARK else Ui.GOLD
+        val off = if (selected) Color.parseColor("#A96A00") else Color.parseColor("#2A3F8F")
+        val strip = LinearLayout(this)
+        strip.orientation = LinearLayout.HORIZONTAL
+        strip.gravity = Gravity.CENTER_VERTICAL
+        fun add(res: Int, lit: Boolean, litColor: Int) {
+            val iv = ImageView(this)
+            iv.setImageResource(res)
+            iv.setColorFilter(if (lit) litColor else off)
+            val lp = LinearLayout.LayoutParams(dp(24), dp(24))
+            lp.rightMargin = dp(14)
+            strip.addView(iv, lp)
+        }
+        add(R.drawable.ic_ctx_flag, g.nat, on)
+        add(R.drawable.ic_ctx_pos, g.pos, on)
+        add(R.drawable.ic_mode_trophy, g.league, on)
+        add(if (g.older == false) R.drawable.ic_ctx_down else R.drawable.ic_ctx_up, g.older != null, arrow)
+        add(R.drawable.ic_mode_clubs, g.clubs > 0, on)
+        if (g.clubs > 1) {
+            val n = TextView(this)
+            n.text = g.clubs.toString()
+            n.typeface = Ui.title
+            n.textSize = 17f
+            n.setTextColor(on)
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            lp.leftMargin = dp(-8)
+            strip.addView(n, lp)
+        }
+        return strip
     }
 
     private fun render() {
