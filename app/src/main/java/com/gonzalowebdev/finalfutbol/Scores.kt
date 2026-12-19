@@ -8,6 +8,8 @@ object Scores {
     const val CAREER = "career"
     const val CONTEXTO = "contexto"
     const val ONEBYONE = "onebyone"
+    const val PYRAMID = "pyramid"
+    const val FAREWELL = "farewell"
     private const val MAX = 5
 
     class Entry(val ts: Long, val score: Int, val level: Int)

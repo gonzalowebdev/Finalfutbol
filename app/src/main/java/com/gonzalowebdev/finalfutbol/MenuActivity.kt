@@ -17,6 +17,8 @@ private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
 class MenuActivity : Activity() {
 
+    private val MODES = setOf(Scores.PHOTO, Scores.CAREER, Scores.CONTEXTO, Scores.ONEBYONE, Scores.PYRAMID, Scores.FAREWELL, "database")
+
     private class Item(
         val key: String,
         val title: String,
@@ -53,6 +55,15 @@ class MenuActivity : Activity() {
         Item(Scores.ONEBYONE, "1 X 1", "Nombrá todo el plantel",
             "Te toca un plantel, como Milan 08/09: nombrá a los que recuerdes y al tocar LISTO ves aciertos y errores.",
             R.drawable.ic_mode_squad, Ui.posColor("LB"), OneByOneActivity::class.java),
+        Item("pyramid", "PIRÁMIDE", "Siete pistas, ganá puntos",
+            "Te doy 7 compañeros del jugador oculto, del más difícil al más fácil. Cuanto antes lo adivines, más puntos.",
+            R.drawable.ic_mode_pyramid, Ui.posColor("RW"), PyramidActivity::class.java),
+        Item("farewell", "PARTIDO DESPEDIDA", "Armá el once de sus ex compañeros",
+            "Te nombro un jugador: armá un once con compañeros de toda su carrera. Cada uno tiene que haber compartido club con él.",
+            R.drawable.ic_mode_farewell, Ui.posColor("AM"), FarewellActivity::class.java),
+        Item("database", "BASE DE DATOS", "Carrera completa de un jugador",
+            "Escribí un jugador y mirá su carrera: cada club con sus años.",
+            R.drawable.ic_mode_database, Ui.posColor("CM"), DatabaseActivity::class.java),
         Item("ranking", "RANKING", "Tus mejores puntajes",
             "Tus mejores partidas en cada modalidad.",
             R.drawable.ic_mode_top, Ui.GOLD, RankingActivity::class.java),
@@ -67,31 +78,32 @@ class MenuActivity : Activity() {
     private fun build(): View {
         val all = items()
         val last = Settings.lastMode(this)
-        val selected = all.first { it.key == last }
+        val selected = all.firstOrNull { it.key == last } ?: all[0]
 
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.addView(HeaderBar(this, "Final Fútbol", "ELEGÍ UN MODO DE JUEGO", null),
             LinearLayout.LayoutParams(MATCH, WRAP))
 
-        val content = LinearLayout(this)
-        content.orientation = LinearLayout.VERTICAL
-        content.setPadding(dp(12), dp(4), dp(12), dp(14))
+        val list = LinearLayout(this)
+        list.orientation = LinearLayout.VERTICAL
+        list.setPadding(dp(12), dp(4), dp(12), dp(4))
+        list.addView(levelBar(), LinearLayout.LayoutParams(MATCH, WRAP))
+        all.forEach { item -> list.addView(row(item, item.key == selected.key)) }
+        val scroll = ScrollView(this)
+        scroll.addView(list)
+        root.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
 
-        content.addView(levelBar(), LinearLayout.LayoutParams(MATCH, WRAP))
-
-        all.forEach { item -> content.addView(row(item, item.key == last)) }
-
-        content.addView(View(this), LinearLayout.LayoutParams(MATCH, 0, 1f))
+        val bottom = LinearLayout(this)
+        bottom.orientation = LinearLayout.VERTICAL
+        bottom.setPadding(dp(12), dp(4), dp(12), dp(14))
 
         val bar = Ui.messageBar(this)
         bar.textSize = 14f
         val best = Scores.best(this, selected.key)
         bar.text = if (best == null) selected.long
             else selected.long + "\nTU MEJOR: " + best + " " + Scores.unit(selected.key)
-        val blp = LinearLayout.LayoutParams(MATCH, WRAP)
-        blp.topMargin = dp(8)
-        content.addView(bar, blp)
+        bottom.addView(bar, LinearLayout.LayoutParams(MATCH, WRAP))
 
         val scopes = LinearLayout(this)
         scopes.orientation = LinearLayout.HORIZONTAL
@@ -101,12 +113,9 @@ class MenuActivity : Activity() {
         scopes.addView(scopeButton("FÚTBOL ARGENTINO", "ar"), LinearLayout.LayoutParams(0, WRAP, 1f))
         val slp = LinearLayout.LayoutParams(MATCH, WRAP)
         slp.topMargin = dp(8)
-        content.addView(scopes, slp)
+        bottom.addView(scopes, slp)
 
-        val scroll = ScrollView(this)
-        scroll.isFillViewport = true
-        scroll.addView(content, FrameLayout.LayoutParams(MATCH, MATCH))
-        root.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        root.addView(bottom, LinearLayout.LayoutParams(MATCH, WRAP))
         return root
     }
 
@@ -149,7 +158,7 @@ class MenuActivity : Activity() {
         val r = ModeRow(this, item.title, item.short, item.icon, item.color, selected)
         r.minimumHeight = dp(68)
         r.setOnClickListener {
-            if (item.key == Scores.PHOTO || item.key == Scores.CAREER || item.key == Scores.CONTEXTO || item.key == Scores.ONEBYONE) {
+            if (item.key in MODES) {
                 Settings.setLastMode(this, item.key)
             }
             startActivity(Intent(this, item.target))

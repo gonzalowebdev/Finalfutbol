@@ -24,7 +24,10 @@ object Progress {
         Ach("h10", "A TODO O NADA", "10 aciertos en dificultad difícil", 10, "hard"),
         Ach("a10", "PASIÓN ARGENTINA", "10 aciertos con alcance argentino", 10, "ar"),
         Ach("o15", "MEMORIA DE ELEFANTE", "Nombrá 15 jugadores en un 1 X 1", 15, "obo_best"),
-        Ach("ofull", "PLANTEL COMPLETO", "Acertá el 90% de un plantel sin errores", 1, "obo_full")
+        Ach("ofull", "PLANTEL COMPLETO", "Acertá el 90% de un plantel sin errores", 1, "obo_full"),
+        Ach("py3", "DETECTIVE", "Ganá 3 Pirámides", 3, "pyr_win"),
+        Ach("pyf", "RAYOS X", "Adiviná una Pirámide en las primeras 2 pistas", 1, "pyr_fast"),
+        Ach("far1", "CAPITÁN", "Completá un once despedida con 11 compañeros", 1, "far_full")
     )
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("final_futbol_progress", Context.MODE_PRIVATE)
@@ -89,6 +92,23 @@ object Progress {
         val full = total > 0 && hits * 10 >= total * 9 && wrong == 0
         if (full) inc(ctx, "obo_full")
         return grant(ctx, hits * 6 + (if (full) 50 else 0))
+    }
+
+    @Synchronized
+    fun onPyramid(ctx: Context, clues: Int, won: Boolean): Gain {
+        inc(ctx, "pyr_play")
+        if (won) {
+            inc(ctx, "pyr_win")
+            if (clues <= 2) inc(ctx, "pyr_fast")
+        }
+        return grant(ctx, if (won) (8 - clues) * 8 else 5)
+    }
+
+    @Synchronized
+    fun onFarewell(ctx: Context, filled: Int, points: Int): Gain {
+        inc(ctx, "far_play")
+        if (filled >= 11) inc(ctx, "far_full")
+        return grant(ctx, points)
     }
 
     private fun grant(ctx: Context, base: Int): Gain {
