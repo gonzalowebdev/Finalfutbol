@@ -7,13 +7,14 @@ object Scores {
     const val PHOTO = "photo"
     const val CAREER = "career"
     const val CONTEXTO = "contexto"
+    const val ONEBYONE = "onebyone"
     private const val MAX = 5
 
     class Entry(val ts: Long, val score: Int, val level: Int)
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("final_futbol_scores", Context.MODE_PRIVATE)
 
-    fun unit(mode: String) = if (mode == CONTEXTO) "INTENTOS" else "PTS"
+    fun unit(mode: String) = when (mode) { CONTEXTO -> "INTENTOS"; ONEBYONE -> "ACIERTOS"; else -> "PTS" }
 
     @Synchronized
     fun list(ctx: Context, mode: String): List<Entry> {

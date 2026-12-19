@@ -50,6 +50,9 @@ class MenuActivity : Activity() {
         Item(Scores.CONTEXTO, "CONTEXTO FUTBOLERO", "Encontrá al jugador secreto",
             "Probá jugadores: cuanto más cerca del secreto, más caliente.",
             R.drawable.ic_mode_heat, Ui.posColor("CF"), ContextoActivity::class.java),
+        Item(Scores.ONEBYONE, "1 X 1", "Nombrá todo el plantel",
+            "Te toca un plantel, como Milan 08/09: nombrá a los que recuerdes y al tocar LISTO ves aciertos y errores.",
+            R.drawable.ic_mode_squad, Ui.posColor("LB"), OneByOneActivity::class.java),
         Item("ranking", "RANKING", "Tus mejores puntajes",
             "Tus mejores partidas en cada modalidad.",
             R.drawable.ic_mode_top, Ui.GOLD, RankingActivity::class.java),
@@ -146,7 +149,7 @@ class MenuActivity : Activity() {
         val r = ModeRow(this, item.title, item.short, item.icon, item.color, selected)
         r.minimumHeight = dp(68)
         r.setOnClickListener {
-            if (item.key == Scores.PHOTO || item.key == Scores.CAREER || item.key == Scores.CONTEXTO) {
+            if (item.key == Scores.PHOTO || item.key == Scores.CAREER || item.key == Scores.CONTEXTO || item.key == Scores.ONEBYONE) {
                 Settings.setLastMode(this, item.key)
             }
             startActivity(Intent(this, item.target))

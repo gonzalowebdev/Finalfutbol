@@ -139,6 +139,7 @@ class ContextoActivity : Activity() {
     private fun setStatus(text: String, color: Int) {
         statusView.text = text
         statusView.setTextColor(color)
+        statusView.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
     }
 
     // ---------- Autocompletado ----------
@@ -261,7 +262,7 @@ class ContextoActivity : Activity() {
                     finished = false
                     input.isEnabled = true
                     endBtn.isEnabled = true
-                    setStatus("Escribí un jugador y elegilo de la lista. El número es el ranking: #1 es el más parecido. Los íconos se encienden si coincide: nacionalidad, posición, liga y clubes (con la cantidad). La flecha indica si el secreto es mayor o menor.", Color.WHITE)
+                    setStatus("", Color.WHITE)
                 }
             } catch (e: Exception) {
                 ui.post {

@@ -22,7 +22,9 @@ object Progress {
         Ach("x1", "OLFATO", "Ganá una partida de Contexto", 1, "ctx"),
         Ach("x10", "SABUESO", "Ganá Contexto en 10 intentos o menos", 1, "ctxfast"),
         Ach("h10", "A TODO O NADA", "10 aciertos en dificultad difícil", 10, "hard"),
-        Ach("a10", "PASIÓN ARGENTINA", "10 aciertos con alcance argentino", 10, "ar")
+        Ach("a10", "PASIÓN ARGENTINA", "10 aciertos con alcance argentino", 10, "ar"),
+        Ach("o15", "MEMORIA DE ELEFANTE", "Nombrá 15 jugadores en un 1 X 1", 15, "obo_best"),
+        Ach("ofull", "PLANTEL COMPLETO", "Acertá el 90% de un plantel sin errores", 1, "obo_full")
     )
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("final_futbol_progress", Context.MODE_PRIVATE)
@@ -78,6 +80,15 @@ object Progress {
         inc(ctx, "ctx")
         if (attempts <= 10) inc(ctx, "ctxfast")
         return grant(ctx, (150 - attempts * 4).coerceIn(40, 150))
+    }
+
+    @Synchronized
+    fun onOneByOne(ctx: Context, hits: Int, total: Int, wrong: Int): Gain {
+        inc(ctx, "obo")
+        if (hits > stat(ctx, "obo_best")) setStat(ctx, "obo_best", hits)
+        val full = total > 0 && hits * 10 >= total * 9 && wrong == 0
+        if (full) inc(ctx, "obo_full")
+        return grant(ctx, hits * 6 + (if (full) 50 else 0))
     }
 
     private fun grant(ctx: Context, base: Int): Gain {

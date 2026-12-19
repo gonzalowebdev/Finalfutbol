@@ -23,5 +23,6 @@
         <activity android:name=".RankingActivity" android:exported="false" />
         <activity android:name=".OptionsActivity" android:exported="false" />
         <activity android:name=".AchievementsActivity" android:exported="false" />
+        <activity android:name=".OneByOneActivity" android:exported="false" />
     </application>
 </manifest>

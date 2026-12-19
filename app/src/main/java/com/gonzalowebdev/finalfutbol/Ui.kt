@@ -280,6 +280,7 @@ class OutlineText(ctx: Context, private var text: String, private var sizeSp: Fl
 /** Encabezado: escudo F + título con contorno + raya blanca + marcador opcional. */
 class HeaderBar(ctx: Context, titleText: String, subtitleText: String?, scoreLabel: String?) : LinearLayout(ctx) {
     private val valueView = TextView(ctx)
+    private val capView = TextView(ctx)
 
     private fun dp(v: Int) = Ui.dp(context, v)
 
@@ -320,7 +321,7 @@ class HeaderBar(ctx: Context, titleText: String, subtitleText: String?, scoreLab
             valueView.gravity = Gravity.CENTER
             valueView.text = "0"
             info.addView(valueView)
-            val cap = TextView(ctx)
+            val cap = capView
             cap.text = scoreLabel
             cap.typeface = Ui.body
             cap.textSize = 11f
@@ -351,6 +352,7 @@ class HeaderBar(ctx: Context, titleText: String, subtitleText: String?, scoreLab
     }
 
     fun setScore(v: String) { valueView.text = v }
+    fun setLabel(v: String) { capView.text = v }
 }
 
 /** Fila de respuesta: nombre a la izquierda, número y etiqueta de posición a la derecha. */
