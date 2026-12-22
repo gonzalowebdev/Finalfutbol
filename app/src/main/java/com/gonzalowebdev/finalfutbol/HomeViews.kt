@@ -135,7 +135,6 @@ class XpPill(ctx: Context, private val ratio: Float, private val left: String, p
 
         p.style = Paint.Style.FILL
         p.typeface = Ui.title
-        p.includeFontPadding = false
         p.textSize = 13 * d
         val fm = p.fontMetrics
         val y = h / 2 - (fm.ascent + fm.descent) / 2
