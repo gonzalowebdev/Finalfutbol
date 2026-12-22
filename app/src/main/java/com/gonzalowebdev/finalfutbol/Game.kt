@@ -21,10 +21,15 @@ class TimerBar(ctx: Context) : View(ctx) {
         val w = width.toFloat()
         val h = height.toFloat()
         p.style = Paint.Style.FILL
-        p.color = Color.parseColor("#0A1445")
+        val s = 1.5f * resources.displayMetrics.density
+        p.color = Ui.BADGE
         c.drawRect(0f, 0f, w, h, p)
-        p.color = if (frac < 0.3f) Color.parseColor("#E5483C") else Ui.GOLD
-        c.drawRect(0f, 0f, w * frac, h, p)
+        p.color = if (frac < 0.3f) Color.parseColor("#D8402F") else Theme.p.xpFill
+        c.drawRect(s, s, s + (w - 2 * s) * frac, h - s, p)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = s * 2
+        p.color = Ui.INK
+        c.drawRect(0f, 0f, w, h, p)
     }
 }
 

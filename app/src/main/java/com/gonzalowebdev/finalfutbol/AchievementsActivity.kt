@@ -57,8 +57,8 @@ class AchievementsActivity : Activity() {
     }
 
     private fun row(a: Progress.Ach, done: Boolean): LinearLayout {
-        val fg = if (done) Ui.INK_DARK else Color.WHITE
-        val soft = if (done) Color.parseColor("#2A3A80") else Ui.INK_SOFT
+        val fg = if (done) Ui.INK_DARK else Ui.TEXT
+        val soft = if (done) Ui.SEL_SUB else Ui.INK_SOFT
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL

@@ -26,6 +26,9 @@ object Settings {
     }
     fun setScope(ctx: Context, v: String) { prefs(ctx).edit().putString("scope", v).apply() }
 
+    fun palette(ctx: Context): Int = prefs(ctx).getInt("palette", 0)
+    fun setPalette(ctx: Context, v: Int) { prefs(ctx).edit().putInt("palette", v).apply() }
+
     fun sound(ctx: Context): Boolean = prefs(ctx).getBoolean("sound", true)
     fun setSound(ctx: Context, v: Boolean) { prefs(ctx).edit().putBoolean("sound", v).apply() }
 

@@ -61,10 +61,11 @@ class RankingActivity : Activity() {
     }
 
     private fun section(body: LinearLayout, title: String, mode: String) {
-        val head = label(title, 17f, Ui.GOLD)
-        head.typeface = Ui.title
-        head.setPadding(dp(4), dp(10), 0, dp(4))
-        body.addView(head)
+        val head = Ui.sectionHead(this, title, Ui.ACCENT)
+        val hlp = LinearLayout.LayoutParams(MATCH, WRAP)
+        hlp.topMargin = dp(10)
+        hlp.bottomMargin = dp(6)
+        body.addView(head, hlp)
         val entries = Scores.list(this, mode)
         if (entries.isEmpty()) {
             val none = label("SIN PARTIDAS TODAVÍA", 14f, Ui.CAPTION)
@@ -89,8 +90,8 @@ class RankingActivity : Activity() {
 
     private fun entryRow(n: Int, e: Scores.Entry, mode: String): View {
         val top = n == 1
-        val fg = if (top) Ui.INK_DARK else Color.WHITE
-        val soft = if (top) Color.parseColor("#2A3A80") else Ui.INK_SOFT
+        val fg = if (top) Ui.INK_DARK else Ui.TEXT
+        val soft = if (top) Ui.SEL_SUB else Ui.INK_SOFT
 
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL

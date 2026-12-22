@@ -190,7 +190,7 @@ class ContextoActivity : Activity() {
             none.text = "SIN RESULTADOS"
             none.typeface = Ui.title
             none.textSize = 15f
-            none.setTextColor(Ui.CAPTION)
+            none.setTextColor(Ui.ON_BG)
             none.gravity = Gravity.CENTER
             none.setPadding(dp(8), dp(18), dp(8), dp(18))
             sugBox.addView(none)
@@ -252,7 +252,7 @@ class ContextoActivity : Activity() {
         input.isEnabled = false
         endBtn.isEnabled = false
         endBtn.text = "RENDIRME"
-        setStatus("ELIGIENDO JUGADOR SECRETO...", Color.WHITE)
+        setStatus("ELIGIENDO JUGADOR SECRETO...", Ui.TEXT)
         thread {
             try {
                 val qid = Supabase.rpc("contexto_new", Settings.body(this).put("p_exclude", Recent.json(this, "contexto"))) as String
@@ -262,7 +262,7 @@ class ContextoActivity : Activity() {
                     finished = false
                     input.isEnabled = true
                     endBtn.isEnabled = true
-                    setStatus("", Color.WHITE)
+                    setStatus("", Ui.TEXT)
                 }
             } catch (e: Exception) {
                 ui.post {
@@ -288,7 +288,7 @@ class ContextoActivity : Activity() {
                     finished = true
                     input.setText("")
                     input.isEnabled = false
-                    setStatus("ERA: ${info.getString("name").uppercase()} (${info.optString("nationality")})", Color.parseColor("#8FC4FF"))
+                    setStatus("ERA: ${info.getString("name").uppercase()} (${info.optString("nationality")})", Ui.ACCENT)
                     endBtn.text = "NUEVA PARTIDA"
                     endBtn.isEnabled = true
                 }
@@ -378,9 +378,9 @@ class ContextoActivity : Activity() {
 
     /** Íconos apagados por defecto; se encienden cuando el jugador coincide con el secreto. */
     private fun iconStrip(g: Guess, selected: Boolean): View {
-        val on = if (selected) Ui.INK_DARK else Color.parseColor("#5BE37D")
-        val arrow = if (selected) Ui.INK_DARK else Ui.GOLD
-        val off = if (selected) Color.parseColor("#A96A00") else Color.parseColor("#2A3F8F")
+        val on = if (selected) Ui.SEL_TEXT else Color.parseColor("#1E9E4A")
+        val arrow = if (selected) Ui.SEL_TEXT else Ui.ACCENT
+        val off = if (selected) Color.argb(90, Color.red(Ui.SEL_TEXT), Color.green(Ui.SEL_TEXT), Color.blue(Ui.SEL_TEXT)) else Color.parseColor("#CDC4A6")
         val strip = LinearLayout(this)
         strip.orientation = LinearLayout.HORIZONTAL
         strip.gravity = Gravity.CENTER_VERTICAL

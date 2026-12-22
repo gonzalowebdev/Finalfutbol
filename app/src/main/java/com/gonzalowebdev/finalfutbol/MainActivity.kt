@@ -103,7 +103,7 @@ class MainActivity : Activity() {
         answered = false
         timer.hide()
         retryButton.visibility = View.GONE
-        setMessage("CARGANDO...", Color.WHITE)
+        setMessage("CARGANDO...", Ui.TEXT)
         imageView.setImageDrawable(null)
         rows.forEach { it.text = ""; it.setPos(null); it.show(OptionRow.State.OFF) }
         prefetcher.next { res ->
@@ -120,7 +120,7 @@ class MainActivity : Activity() {
     private fun showRound(r: PhotoRound) {
         correctName = r.name
         imageView.setImageBitmap(r.photo)
-        setMessage("¿QUIÉN ES ESTE JUGADOR?", Color.WHITE)
+        setMessage("¿QUIÉN ES ESTE JUGADOR?", Ui.TEXT)
         val options = (listOf(Opt(r.name, r.pos)) + r.wrong).shuffled()
         rows.forEachIndexed { i, row ->
             val o = options.getOrNull(i)

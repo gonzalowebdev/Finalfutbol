@@ -26,7 +26,7 @@ private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 /** Partido despedida: te nombro un jugador y armás un once (4-3-3) con ex compañeros de toda su carrera. */
 class FarewellActivity : Activity() {
 
-    private class Placed(val qid: String, val name: String, val club: String, val group: String)
+    private class Placed(val qid: String, val name: String, val club: String, val group: String, val sl: Int)
 
     private val slots = listOf("POR", "DEF", "DEF", "DEF", "DEF", "MED", "MED", "MED", "DEL", "DEL", "DEL")
     private val lineup = arrayOfNulls<Placed>(11)
@@ -130,12 +130,22 @@ class FarewellActivity : Activity() {
         var p = 0
         for (i in lineup.indices) {
             val l = lineup[i] ?: continue
-            p += if (l.group == slots[i]) 15 else 8
+            p += (if (l.group == slots[i]) 15 else 8) + obscurity(l.sl)
         }
         return p
     }
 
     private fun filled() = lineup.count { it != null }
+
+    /** Bonus por nombrar a alguien poco conocido (según cantidad de enlaces en Wikipedia). */
+    private fun obscurity(sl: Int): Int = when {
+        sl >= 100 -> 0
+        sl >= 60 -> 3
+        sl >= 40 -> 6
+        sl >= 25 -> 10
+        sl >= 15 -> 15
+        else -> 20
+    }
 
     private fun startRound() {
         finished = true
@@ -151,7 +161,7 @@ class FarewellActivity : Activity() {
         otherBtn.isEnabled = false
         header.setScore("0")
         listBox.removeAllViews()
-        setStatus("ELIGIENDO HOMENAJEADO...", Color.WHITE)
+        setStatus("ELIGIENDO HOMENAJEADO...", Ui.TEXT)
         thread {
             try {
                 val body = JSONObject().put("p_scope", Settings.scope(this)).put("p_exclude", Recent.json(this, "farewell"))
@@ -169,7 +179,7 @@ class FarewellActivity : Activity() {
                     doneBtn.isEnabled = true
                     otherBtn.isEnabled = true
                     val shown = names.take(7).joinToString(", ") + (if (names.size > 7) "…" else "")
-                    setStatus("HOMENAJE A " + honoreeName.uppercase() + "\nArmá un once con ex compañeros de toda su carrera.\nPasó por: " + shown, Color.WHITE)
+                    setStatus("HOMENAJE A " + honoreeName.uppercase() + "\nArmá un once con ex compañeros de toda su carrera.\nPasó por: " + shown, Ui.TEXT)
                     render()
                 }
             } catch (e: Exception) {
@@ -199,7 +209,7 @@ class FarewellActivity : Activity() {
                 ui.post {
                     checking = false
                     if (r.optBoolean("ok")) {
-                        place(Placed(qid, r.optString("name", name), r.optString("club", ""), Pos.group(if (r.isNull("pos")) null else r.getString("pos"))))
+                        place(Placed(qid, r.optString("name", name), r.optString("club", ""), Pos.group(if (r.isNull("pos")) null else r.getString("pos")), r.optInt("sl", 0)))
                     } else {
                         Sfx.bad(this)
                         Toast.makeText(this, name.uppercase() + " NO FUE COMPAÑERO DE " + honoreeName.uppercase(), Toast.LENGTH_LONG).show()
@@ -246,7 +256,7 @@ class FarewellActivity : Activity() {
         row.gravity = Gravity.CENTER_VERTICAL
         row.minimumHeight = dp(50)
         row.setPadding(dp(30), dp(5), dp(26), dp(5))
-        row.background = if (p == null) Ui.rowFlat(this, Color.parseColor("#0A1A55"), Color.parseColor("#081548"), Color.parseColor("#1F3680")) else Ui.rowNormal(this)
+        row.background = if (p == null) Ui.rowFlat(this, Ui.EMPTY) else Ui.rowNormal(this)
 
         val tag = Ui.tag(this, slots[i], Ui.posColor(when (slots[i]) { "POR" -> "GK"; "DEF" -> "CB"; "MED" -> "CM"; else -> "CF" }), 52, 13f)
         row.addView(tag, LinearLayout.LayoutParams(dp(56), WRAP))
@@ -255,9 +265,9 @@ class FarewellActivity : Activity() {
         col.orientation = LinearLayout.VERTICAL
         col.setPadding(dp(10), 0, 0, 0)
         if (p == null) {
-            col.addView(txt("— LIBRE —", 16f, Color.parseColor("#5F76B8")))
+            col.addView(txt("— LIBRE —", 16f, Ui.CAPTION))
         } else {
-            col.addView(txt(p.name, 19f, Color.WHITE))
+            col.addView(txt(p.name, 19f, Ui.TEXT))
             if (p.club.isNotEmpty()) col.addView(txt("EN " + p.club.uppercase(), 11f, Ui.INK_SOFT))
         }
         row.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f))
@@ -294,7 +304,7 @@ class FarewellActivity : Activity() {
         input.isEnabled = false
         doneBtn.isEnabled = false
         otherBtn.isEnabled = false
-        setStatus("CORRIGIENDO...", Color.WHITE)
+        setStatus("CORRIGIENDO...", Ui.TEXT)
         thread {
             try {
                 val r = Supabase.rpc("farewell_best", JSONObject().put("p_player", h)) as JSONObject
@@ -312,14 +322,15 @@ class FarewellActivity : Activity() {
         val gain = Progress.onFarewell(this, n, pts)
         Game.celebrate(this, gain)
         header.setScore(pts.toString())
-        setStatus(Game.winMessage("ARMASTE " + n + " DE 11\n+" + pts + " PUNTOS", gain), if (n >= 8) Ui.TXT_OK else Color.WHITE)
+        setStatus(Game.winMessage("ARMASTE " + n + " DE 11\n+" + pts + " PUNTOS", gain), if (n >= 8) Ui.TXT_OK else Ui.TEXT)
 
         render()
         if (best != null) {
-            val head = txt("EL ONCE IDEAL (" + best.getInt("total") + " COMPAÑEROS EN TOTAL)", 15f, Ui.GOLD)
-            head.typeface = Ui.title
-            head.setPadding(dp(4), dp(12), 0, dp(4))
-            listBox.addView(head)
+            val head = Ui.sectionHead(this, "EL ONCE IDEAL (" + best.getInt("total") + " COMPAÑEROS EN TOTAL)", Ui.ACCENT)
+            val hlp = LinearLayout.LayoutParams(MATCH, WRAP)
+            hlp.topMargin = dp(12)
+            hlp.bottomMargin = dp(6)
+            listBox.addView(head, hlp)
             val xi = best.getJSONArray("xi")
             for (i in 0 until xi.length()) {
                 val x = xi.getJSONObject(i)
@@ -330,7 +341,7 @@ class FarewellActivity : Activity() {
                 row.setPadding(dp(30), dp(5), dp(26), dp(5))
                 row.background = Ui.rowNormal(this)
                 row.addView(txt(Pos.group(x.optString("pos")), 14f, Ui.GOLD), LinearLayout.LayoutParams(dp(44), WRAP))
-                row.addView(txt(x.getString("name"), 18f, Color.WHITE), LinearLayout.LayoutParams(0, WRAP, 1f))
+                row.addView(txt(x.getString("name"), 18f, Ui.TEXT), LinearLayout.LayoutParams(0, WRAP, 1f))
                 val lp = LinearLayout.LayoutParams(MATCH, WRAP)
                 lp.bottomMargin = dp(4)
                 listBox.addView(row, lp)

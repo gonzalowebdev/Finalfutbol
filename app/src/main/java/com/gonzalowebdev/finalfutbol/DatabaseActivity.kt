@@ -92,7 +92,7 @@ class DatabaseActivity : Activity() {
 
     private fun hint(text: String) {
         resultBox.removeAllViews()
-        val h = label(text, 15f, Ui.CAPTION)
+        val h = label(text, 15f, Ui.ON_BG)
         h.typeface = Ui.title
         h.gravity = Gravity.CENTER
         h.setPadding(dp(8), dp(28), dp(8), dp(28))
@@ -134,7 +134,7 @@ class DatabaseActivity : Activity() {
 
         val clubs = r.getJSONArray("clubs")
         if (clubs.length() == 0) {
-            val none = label("SIN CARRERA CARGADA TODAVÍA", 14f, Ui.CAPTION)
+            val none = label("SIN CARRERA CARGADA TODAVÍA", 14f, Ui.ON_BG)
             none.gravity = Gravity.CENTER
             none.setPadding(dp(8), dp(20), dp(8), dp(20))
             resultBox.addView(none)
@@ -148,7 +148,7 @@ class DatabaseActivity : Activity() {
             row.minimumHeight = dp(48)
             row.setPadding(dp(30), dp(6), dp(26), dp(6))
             row.background = Ui.rowNormal(this)
-            val name = label(c.getString("club"), 18f, Color.WHITE)
+            val name = label(c.getString("club"), 18f, Ui.TEXT)
             name.maxLines = 2
             row.addView(name, LinearLayout.LayoutParams(0, WRAP, 1f))
             val y = label(years(if (c.isNull("start")) null else c.getInt("start"),

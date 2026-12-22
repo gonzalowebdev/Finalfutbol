@@ -7,17 +7,16 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
-import android.graphics.LinearGradient
-import android.graphics.Path
+import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
-import android.graphics.Shader
-import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.StateListDrawable
+import android.os.Build
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -28,40 +27,50 @@ import android.widget.Toast
 import kotlin.math.ln
 import kotlin.math.max
 
-/** Estilo retro 2000: fondo azul noche, paneles inclinados, selección naranja y etiquetas de posición. */
+/** Estilo insignia retro: colores planos, contornos gruesos y sombras duras. Los colores salen de `Theme`. */
 object Ui {
-    val INK = Color.parseColor("#EAF0FF")
-    val INK_SOFT = Color.parseColor("#9DB4F5")
-    val INK_DARK = Color.parseColor("#0B1A55")
-    val BG_BASE = Color.parseColor("#061548")
-    val BG_BAND = Color.parseColor("#0A1E6C")
-    val BG_LINE = Color.parseColor("#17399A")
-    val ROW_TOP = Color.parseColor("#0F2A78")
-    val ROW_BOTTOM = Color.parseColor("#0A1F66")
-    val ROW_LINE = Color.parseColor("#3A5FD0")
-    val SEL_TOP = Color.parseColor("#F2A51A")
-    val SEL_BOTTOM = Color.parseColor("#D98B00")
-    val SEL_LINE = Color.parseColor("#FFFFFF")
-    val PANEL_TOP = Color.parseColor("#0B2266")
-    val PANEL_BOTTOM = Color.parseColor("#061548")
-    val PANEL_EDGE = Color.parseColor("#2A4DB5")
-    val PANEL_EDGE_LIGHT = Color.parseColor("#5B82F0")
-    val GOLD = Color.parseColor("#F2A51A")
-    val TXT_OK = Color.parseColor("#8DFF7A")
-    val TXT_BAD = Color.parseColor("#FF8A7A")
-    val CAPTION = Color.parseColor("#8FA6E6")
-    val WHITE_SOFT = Color.parseColor("#E6ECF5")
+    private fun c(s: String) = Color.parseColor(s)
+
+    val INK: Int get() = Theme.p.ink
+    val TEXT: Int get() = Theme.p.ink
+    val INK_SOFT: Int get() = Theme.p.sub
+    val INK_DARK: Int get() = Theme.p.selText
+    val SEL_TEXT: Int get() = Theme.p.selText
+    val SEL_SUB: Int get() = Theme.p.selSub
+    val SEL_BG: Int get() = Theme.p.selBg
+    val BG: Int get() = Theme.p.bg
+    val BADGE: Int get() = Theme.p.badge
+    val ACCENT: Int get() = Theme.p.navy
+    val GOLD: Int get() = Theme.p.navy
+    val ON_BG: Int get() = Theme.p.ink
+    val EMPTY: Int get() = blend(Theme.p.badge, Theme.p.bg, 0.45f)
+
+    val CAPTION = c("#5E5A4C")
+    val TXT_OK = c("#1E7A3A")
+    val TXT_BAD = c("#B3261E")
+    val OK_FILL = c("#9ADBA0")
+    val BAD_FILL = c("#F4A59B")
+    val DANGER = c("#C8362B")
+    val CREAM = c("#FFF6DC")
+
+    fun blend(a: Int, b: Int, t: Float): Int {
+        val r = (Color.red(a) * (1 - t) + Color.red(b) * t).toInt()
+        val g = (Color.green(a) * (1 - t) + Color.green(b) * t).toInt()
+        val bl = (Color.blue(a) * (1 - t) + Color.blue(b) * t).toInt()
+        return Color.rgb(r, g, bl)
+    }
 
     private var titleFont: Typeface? = null
     private var bodyFont: Typeface? = null
     private var boldFont: Typeface? = null
 
     fun init(ctx: Context) {
+        Theme.load(ctx)
         if (titleFont == null) {
             val a = ctx.assets
-            titleFont = Typeface.createFromAsset(a, "fonts/FiraSans-Bold.ttf")
-            bodyFont = Typeface.createFromAsset(a, "fonts/FiraSansCondensed-Medium.ttf")
-            boldFont = Typeface.createFromAsset(a, "fonts/FiraSansCondensed-Bold.ttf")
+            titleFont = Typeface.createFromAsset(a, "fonts/ArchivoBlack-Regular.ttf")
+            bodyFont = Typeface.createFromAsset(a, "fonts/Archivo-SemiBold.ttf")
+            boldFont = Typeface.createFromAsset(a, "fonts/Archivo-Bold.ttf")
         }
     }
 
@@ -72,9 +81,22 @@ object Ui {
     fun dp(ctx: Context, v: Int): Int = (v * ctx.resources.displayMetrics.density).toInt()
     fun dpf(ctx: Context, v: Float): Float = v * ctx.resources.displayMetrics.density
 
+    /** Tamaño de texto en dp exactos (no cambia con el tamaño de fuente del sistema). */
+    fun sizeDp(tv: TextView, v: Float) { tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, v) }
+
+    private fun isLight(color: Int): Boolean =
+        (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0 > 0.6
+
     fun window(a: Activity) {
-        a.window.statusBarColor = Color.parseColor("#040B26")
-        a.window.navigationBarColor = Color.parseColor("#040B26")
+        a.window.statusBarColor = BG
+        a.window.navigationBarColor = BG
+        val light = isLight(BG)
+        var f = a.window.decorView.systemUiVisibility
+        f = if (light) f or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else f and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+        if (Build.VERSION.SDK_INT >= 26) {
+            f = if (light) f or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else f and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+        }
+        a.window.decorView.systemUiVisibility = f
     }
 
     fun grad(top: Int, bottom: Int, radius: Float = 0f, strokePx: Int = 0, strokeColor: Int = 0): GradientDrawable {
@@ -84,135 +106,115 @@ object Ui {
         return g
     }
 
-    /** Pantalla con el fondo azul noche. */
+    /** Pantalla con el fondo liso de la paleta. */
     fun screen(ctx: Context, content: View): FrameLayout {
         val f = FrameLayout(ctx)
-        val bg = RetroBg(ctx)
-        f.addView(bg, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        f.setBackgroundColor(BG)
         f.addView(content, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         return f
     }
 
-    /** Panel azul oscuro con doble borde. */
-    fun panel(ctx: Context): Drawable {
-        val outer = grad(PANEL_TOP, PANEL_BOTTOM, dpf(ctx, 4f), dp(ctx, 3), PANEL_EDGE)
-        val inner = GradientDrawable()
-        inner.setColor(Color.TRANSPARENT)
-        inner.setStroke(dp(ctx, 1), PANEL_EDGE_LIGHT)
-        inner.setCornerRadius(dpf(ctx, 2f))
-        val l = LayerDrawable(arrayOf<Drawable>(outer, inner))
-        l.setLayerInset(1, dp(ctx, 3), dp(ctx, 3), dp(ctx, 3), dp(ctx, 3))
-        return l
-    }
+    /** Insignia: rectángulo redondeado con contorno grueso y sombra dura abajo a la derecha. */
+    fun badge(ctx: Context, fill: Int, radiusDp: Float = 14f, strokeDp: Float = 3f, shadowDp: Float = 3f, line: Int = INK): Drawable =
+        BadgeDrawable(fill, line, dpf(ctx, radiusDp), dpf(ctx, strokeDp), dpf(ctx, shadowDp))
 
-    /** Panel negro de datos (como el de altura/edad/pie). */
-    fun infoBg(ctx: Context): Drawable =
-        grad(Color.parseColor("#050E36"), Color.parseColor("#02081F"), dpf(ctx, 3f), dp(ctx, 2), PANEL_EDGE)
+    fun panel(ctx: Context): Drawable = badge(ctx, BADGE, 16f, 4f, 4f)
+    fun infoBg(ctx: Context): Drawable = badge(ctx, BADGE, 12f, 3f, 3f)
+    fun inputBg(ctx: Context): Drawable = badge(ctx, BADGE, 14f, 3.5f, 3f)
 
-    private fun flat(ctx: Context, top: Int, bottom: Int, line: Int): GradientDrawable =
-        grad(top, bottom, 0f, dp(ctx, 1), line)
-
-    /** Panel inclinado (paralelogramo) como los ítems del menú. */
-    fun skew(ctx: Context, top: Int, bottom: Int, line: Int, strokeDp: Int = 1, skewDp: Int = 12): Drawable =
-        SkewDrawable(top, bottom, line, dpf(ctx, strokeDp.toFloat()), dpf(ctx, skewDp.toFloat()))
-
-    /** Fila inclinada azul oscuro de lista; al tocar se pone naranja. */
     fun rowStates(ctx: Context): StateListDrawable {
         val s = StateListDrawable()
-        s.addState(intArrayOf(android.R.attr.state_pressed), skew(ctx, SEL_TOP, SEL_BOTTOM, SEL_LINE, 2))
-        s.addState(intArrayOf(-android.R.attr.state_enabled), skew(ctx, Color.parseColor("#0A1A55"), Color.parseColor("#081548"), Color.parseColor("#1F3680")))
-        s.addState(intArrayOf(), skew(ctx, ROW_TOP, ROW_BOTTOM, ROW_LINE))
+        s.addState(intArrayOf(android.R.attr.state_pressed), badge(ctx, SEL_BG, 14f, 3.5f, 4f))
+        s.addState(intArrayOf(-android.R.attr.state_enabled), badge(ctx, EMPTY, 14f, 3.5f, 4f))
+        s.addState(intArrayOf(), badge(ctx, BADGE, 14f, 3.5f, 4f))
         return s
     }
 
-    fun rowFlat(ctx: Context, top: Int, bottom: Int, line: Int): Drawable = skew(ctx, top, bottom, line)
-    fun rowNormal(ctx: Context): Drawable = skew(ctx, ROW_TOP, ROW_BOTTOM, ROW_LINE)
-    fun rowSelected(ctx: Context): Drawable = skew(ctx, SEL_TOP, SEL_BOTTOM, SEL_LINE, 2)
+    fun rowFlat(ctx: Context, fill: Int, unused: Int = 0, unused2: Int = 0): Drawable = badge(ctx, fill, 14f, 3.5f, 4f)
+    fun rowNormal(ctx: Context): Drawable = badge(ctx, BADGE, 14f, 3.5f, 4f)
+    fun rowSelected(ctx: Context): Drawable = badge(ctx, SEL_BG, 14f, 3.5f, 4f)
 
     fun textOnRow(): ColorStateList = ColorStateList(
-        arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(INK_DARK, Color.WHITE))
+        arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(SEL_TEXT, INK))
 
     fun softOnRow(): ColorStateList = ColorStateList(
-        arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(Color.parseColor("#2A3A80"), INK_SOFT))
+        arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(SEL_SUB, INK_SOFT))
 
     fun posColor(code: String?): Int = when (code) {
-        "GK" -> Color.parseColor("#E6A23C")
-        "CB", "SB", "SW" -> Color.parseColor("#3FB6A8")
-        "DMF", "CMF", "AMF", "WF", "SMF" -> Color.parseColor("#5CC04A")
-        "SS", "CF" -> Color.parseColor("#D9473B")
+        "GK" -> c("#E6A23C")
+        "CB", "SB", "SW" -> c("#3FB6A8")
+        "DMF", "CMF", "AMF", "WF", "SMF" -> c("#5CC04A")
+        "SS", "CF" -> c("#D9473B")
         else -> CAPTION
     }
 
-    /** Etiqueta de posición: fondo oscuro, texto blanco y subrayado de color. */
+    /** Etiqueta de posición: píldora de color con contorno. */
     fun tag(ctx: Context, label: String, accent: Int, minWidthDp: Int = 46, sizeSp: Float = 14f): TextView {
         val tv = TextView(ctx)
         tv.text = label
         tv.typeface = bold
         tv.textSize = sizeSp
-        tv.setTextColor(Color.WHITE)
+        tv.setTextColor(INK)
         tv.gravity = Gravity.CENTER
-        val base = grad(Color.parseColor("#17308A"), Color.parseColor("#071242"), dpf(ctx, 3f))
-        val under = GradientDrawable()
-        under.setColor(accent)
-        under.setCornerRadius(dpf(ctx, 3f))
-        val layers = LayerDrawable(arrayOf<Drawable>(under, base))
-        layers.setLayerInset(1, 0, 0, 0, dp(ctx, 3))
-        tv.background = layers
-        tv.setPadding(dp(ctx, 6), dp(ctx, 1), dp(ctx, 6), dp(ctx, 5))
+        tv.background = badge(ctx, accent, 8f, 2.5f, 0f)
+        tv.setPadding(dp(ctx, 6), dp(ctx, 2), dp(ctx, 6), dp(ctx, 2))
         tv.minWidth = dp(ctx, minWidthDp)
         return tv
     }
 
-    /** Barra oscura de mensajes (como la barra de ayuda de los menús). */
+    /** Barra de mensajes: insignia crema con texto centrado. */
     fun messageBar(ctx: Context): TextView {
         val tv = TextView(ctx)
-        tv.typeface = title
-        tv.textSize = 15f
+        tv.typeface = bold
+        tv.textSize = 14f
         tv.gravity = Gravity.CENTER
-        tv.setTextColor(Color.WHITE)
-        tv.background = grad(Color.parseColor("#0A1A55"), Color.parseColor("#040C2E"), dpf(ctx, 3f), dp(ctx, 1), PANEL_EDGE)
-        tv.setPadding(dp(ctx, 12), dp(ctx, 8), dp(ctx, 12), dp(ctx, 8))
+        tv.setTextColor(INK)
+        tv.setLineSpacing(0f, 1.15f)
+        tv.background = badge(ctx, BADGE, 14f, 3f, 3f)
+        tv.setPadding(dp(ctx, 12), dp(ctx, 9), dp(ctx, 12), dp(ctx, 12))
         return tv
     }
 
-    /** Botón: gris con texto oscuro; al tocar se pone azul. `danger` lo pinta de rojo. */
+    /** Botón: insignia crema; al tocar toma el color de selección. `danger` lo pinta de rojo. */
     fun button(ctx: Context, text: String, danger: Boolean = false): TextView {
         val tv = TextView(ctx)
         tv.text = text
         tv.typeface = title
-        tv.textSize = 16f
+        tv.textSize = 14f
         tv.gravity = Gravity.CENTER
         tv.isClickable = true
-        tv.setPadding(dp(ctx, 16), dp(ctx, 11), dp(ctx, 16), dp(ctx, 11))
+        tv.setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 15))
+        val s = StateListDrawable()
         if (danger) {
-            val s = StateListDrawable()
-            s.addState(intArrayOf(android.R.attr.state_pressed), skew(ctx, Color.parseColor("#F08A7C"), Color.parseColor("#C0443A"), Color.parseColor("#6E1D16")))
-            s.addState(intArrayOf(-android.R.attr.state_enabled), skew(ctx, Color.parseColor("#4A3A58"), Color.parseColor("#33283F"), Color.parseColor("#241A2E")))
-            s.addState(intArrayOf(), skew(ctx, Color.parseColor("#D4574A"), Color.parseColor("#8E241C"), Color.parseColor("#5E1812")))
-            tv.background = s
-            tv.setTextColor(Color.WHITE)
+            s.addState(intArrayOf(android.R.attr.state_pressed), badge(ctx, c("#E5483C"), 12f, 3.5f, 3f))
+            s.addState(intArrayOf(-android.R.attr.state_enabled), badge(ctx, EMPTY, 12f, 3.5f, 3f))
+            s.addState(intArrayOf(), badge(ctx, DANGER, 12f, 3.5f, 3f))
+            tv.setTextColor(ColorStateList(
+                arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()), intArrayOf(CAPTION, CREAM)))
         } else {
-            tv.background = rowStates(ctx)
-            tv.setTextColor(textOnRow())
+            s.addState(intArrayOf(android.R.attr.state_pressed), badge(ctx, SEL_BG, 12f, 3.5f, 3f))
+            s.addState(intArrayOf(-android.R.attr.state_enabled), badge(ctx, EMPTY, 12f, 3.5f, 3f))
+            s.addState(intArrayOf(), badge(ctx, BADGE, 12f, 3.5f, 3f))
+            tv.setTextColor(ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+                intArrayOf(SEL_TEXT, CAPTION, INK)))
         }
+        tv.background = s
         return tv
     }
 
-    fun inputBg(ctx: Context): Drawable =
-        flat(ctx, Color.parseColor("#0E2272"), Color.parseColor("#0A1A5C"), ROW_LINE)
-
     /** Color de "calor": cuanto más cerca del jugador secreto, más caliente. */
     fun heat(rank: Int): Int = when {
-        rank <= 30 -> Color.parseColor("#E8503F")
-        rank <= 300 -> Color.parseColor("#F0A020")
-        rank <= 1500 -> Color.parseColor("#E6E04A")
-        else -> Color.parseColor("#7FA9D9")
+        rank <= 30 -> c("#D8402F")
+        rank <= 300 -> c("#D98500")
+        rank <= 1500 -> c("#A88A00")
+        else -> c("#2F6DB5")
     }
 
-    /** Casillero de club con número de orden (grilla gris como la de PES). */
+    /** Casillero de club con número de orden. */
     fun tile(ctx: Context, n: Int, bmp: Bitmap?, name: String): View {
         val f = FrameLayout(ctx)
-        f.background = grad(Color.parseColor("#E3EAFB"), Color.parseColor("#B9C6E8"), 0f, dp(ctx, 1), Color.parseColor("#3A5FD0"))
+        f.background = badge(ctx, BADGE, 11f, 3f, 0f)
         if (bmp != null) {
             val iv = ImageView(ctx)
             iv.scaleType = ImageView.ScaleType.FIT_CENTER
@@ -223,61 +225,166 @@ object Ui {
             val tv = TextView(ctx)
             tv.text = name
             tv.typeface = bold
-            tv.textSize = 14f
+            tv.textSize = 13f
             tv.gravity = Gravity.CENTER
-            tv.setTextColor(INK_DARK)
+            tv.setTextColor(INK)
             tv.setPadding(dp(ctx, 6), dp(ctx, 16), dp(ctx, 6), dp(ctx, 6))
             f.addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
-        val b = tag(ctx, n.toString(), Color.parseColor("#3B7BC4"), 0, 11f)
+        val b = tag(ctx, n.toString(), Theme.p.tileFill[1], 0, 11f)
+        b.setTextColor(Theme.p.tileStroke[1])
         val blp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START)
-        blp.setMargins(dp(ctx, 3), dp(ctx, 3), 0, 0)
+        blp.setMargins(dp(ctx, 5), dp(ctx, 5), 0, 0)
         f.addView(b, blp)
         return f
     }
+
+    /** Título de sección: insignia crema con texto del color pedido. */
+    fun sectionHead(ctx: Context, text: String, color: Int): TextView {
+        val tv = TextView(ctx)
+        tv.text = text
+        tv.typeface = title
+        tv.textSize = 13f
+        tv.setTextColor(color)
+        tv.background = badge(ctx, BADGE, 10f, 3f, 3f)
+        tv.setPadding(dp(ctx, 12), dp(ctx, 7), dp(ctx, 12), dp(ctx, 10))
+        return tv
+    }
 }
 
-/** Texto con contorno oscuro (los títulos de PES: blanco con borde). */
-class OutlineText(ctx: Context, private var text: String, private var sizeSp: Float, private val fill: Int, private val edge: Int) : View(ctx) {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val stroke = Ui.dpf(ctx, 2.6f)
-    private val scale = ctx.resources.displayMetrics.scaledDensity
+/** Insignia con contorno y sombra dura; la sombra queda dentro de los límites de la vista. */
+class BadgeDrawable(
+    private val fill: Int,
+    private val line: Int,
+    private val radius: Float,
+    private val stroke: Float,
+    private val shadow: Float
+) : Drawable() {
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val box = RectF()
+    private val shadowBox = RectF()
+    private val inner = RectF()
 
     init {
-        p.typeface = Ui.title
-        p.strokeJoin = Paint.Join.ROUND
+        fillPaint.style = Paint.Style.FILL
+        fillPaint.color = fill
+        linePaint.style = Paint.Style.STROKE
+        linePaint.strokeWidth = stroke
+        linePaint.color = line
     }
+
+    override fun onBoundsChange(b: Rect) {
+        box.set(b.left.toFloat(), b.top.toFloat(), b.right - shadow, b.bottom - shadow)
+        shadowBox.set(box)
+        shadowBox.offset(shadow, shadow)
+        inner.set(box)
+        inner.inset(stroke / 2f, stroke / 2f)
+    }
+
+    override fun draw(c: Canvas) {
+        if (shadow > 0f) {
+            val sp = Paint(Paint.ANTI_ALIAS_FLAG)
+            sp.color = line
+            sp.alpha = fillPaint.alpha
+            c.drawRoundRect(shadowBox, radius, radius, sp)
+        }
+        c.drawRoundRect(box, radius, radius, fillPaint)
+        if (stroke > 0f) c.drawRoundRect(inner, max(radius - stroke / 2f, 0f), max(radius - stroke / 2f, 0f), linePaint)
+    }
+
+    override fun setAlpha(alpha: Int) {
+        fillPaint.alpha = alpha
+        linePaint.alpha = alpha
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        fillPaint.colorFilter = colorFilter
+        linePaint.colorFilter = colorFilter
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+}
+
+/** TextView de una línea que reduce el tamaño hasta que el texto entra en el ancho disponible. */
+class FitText(ctx: Context) : TextView(ctx) {
+    private var baseSp = 0f
+    private var fitting = false
+    var minSp = 11f
+
+    override fun setTextSize(size: Float) {
+        baseSp = size
+        super.setTextSize(size)
+    }
+
+    override fun setTextSize(unit: Int, size: Float) {
+        if (!fitting) {
+            val dm = resources.displayMetrics
+            baseSp = TypedValue.applyDimension(unit, size, dm) / dm.scaledDensity
+        }
+        super.setTextSize(unit, size)
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val mode = MeasureSpec.getMode(widthMeasureSpec)
+        if (baseSp > 0f && maxLines == 1 && text.isNotEmpty() && mode != MeasureSpec.UNSPECIFIED) {
+            val avail = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+            if (avail > 0) {
+                val dens = resources.displayMetrics.scaledDensity
+                val p = Paint(paint)
+                var s = baseSp
+                p.textSize = s * dens
+                val str = text.toString()
+                while (s > minSp && p.measureText(str) > avail) {
+                    s -= 0.5f
+                    p.textSize = s * dens
+                }
+                fitting = true
+                super.setTextSize(TypedValue.COMPLEX_UNIT_SP, s)
+                fitting = false
+            }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+}
+
+/** Título retro: relleno de color con contorno oscuro y sombra dura (se achica si no entra). */
+class RetroTitle(ctx: Context, private val text: String, private val sizeDp: Float, private val fill: Int, private val edge: Int) : View(ctx) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val d = ctx.resources.displayMetrics.density
+    private val offsets = listOf(-2f to -2f, 2f to -2f, -2f to 2f, 2f to 2f, 0f to 3f, 3f to 3f)
+
+    init { p.typeface = Ui.title }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val avail = MeasureSpec.getSize(widthSpec).toFloat()
-        var size = sizeSp
-        p.textSize = size * scale
-        while (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED && p.measureText(text) + stroke * 2 > avail && size > 12f) {
-            size -= 1f
-            p.textSize = size * scale
+        var s = sizeDp
+        p.textSize = s * d
+        while (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED && p.measureText(text) + 6 * d > avail && s > 12f) {
+            s -= 1f
+            p.textSize = s * d
         }
         val fm = p.fontMetrics
         setMeasuredDimension(
-            resolveSize((p.measureText(text) + stroke * 2).toInt(), widthSpec),
-            resolveSize((fm.descent - fm.ascent + stroke * 2).toInt(), heightSpec)
+            resolveSize((p.measureText(text) + 6 * d).toInt(), widthSpec),
+            resolveSize(((fm.descent - fm.ascent) + 6 * d).toInt(), heightSpec)
         )
     }
 
     override fun onDraw(c: Canvas) {
         val fm = p.fontMetrics
-        val x = stroke
-        val y = stroke - fm.ascent
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = stroke * 2
-        p.color = edge
-        c.drawText(text, x, y, p)
+        val x = 3 * d
+        val y = 3 * d - fm.ascent
         p.style = Paint.Style.FILL
+        p.color = edge
+        for ((dx, dy) in offsets) c.drawText(text, x + dx * d, y + dy * d, p)
         p.color = fill
         c.drawText(text, x, y, p)
     }
 }
 
-/** Encabezado: escudo F + título con contorno + raya blanca + marcador opcional. */
+/** Encabezado de pantalla: insignia con escudo F, título retro y marcador opcional. */
 class HeaderBar(ctx: Context, titleText: String, subtitleText: String?, scoreLabel: String?) : LinearLayout(ctx) {
     private val valueView = TextView(ctx)
     private val capView = TextView(ctx)
@@ -286,67 +393,59 @@ class HeaderBar(ctx: Context, titleText: String, subtitleText: String?, scoreLab
 
     init {
         orientation = VERTICAL
-        setPadding(dp(14), dp(12), dp(14), dp(8))
+        setPadding(dp(16), dp(14), dp(16), dp(2))
 
         val row = LinearLayout(ctx)
         row.orientation = HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
+        row.background = Ui.badge(ctx, Theme.p.headBg, 18f, 4f, 4f)
+        row.setPadding(dp(12), dp(9), dp(14), dp(13))
 
         val crest = FrameLayout(ctx)
-        val ring = GradientDrawable()
-        ring.setColor(Color.parseColor("#E89A00"))
-        ring.setCornerRadius(dp(3).toFloat())
-        ring.setStroke(dp(2), Color.WHITE)
-        crest.background = ring
+        crest.background = Ui.badge(ctx, Theme.p.navy, 11f, 3f, 0f)
         val logo = ImageView(ctx)
         logo.setImageResource(R.drawable.ic_f_mark)
         logo.setPadding(dp(5), dp(5), dp(5), dp(5))
         crest.addView(logo, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        row.addView(crest, LayoutParams(dp(46), dp(46)))
+        row.addView(crest, LayoutParams(dp(44), dp(44)))
 
-        val title = OutlineText(ctx, titleText.uppercase(), 28f, Color.WHITE, Color.parseColor("#0A1226"))
+        val title = RetroTitle(ctx, titleText.uppercase(), 24f, Theme.p.headTitle, Ui.INK)
         val tlp = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
-        tlp.leftMargin = dp(10)
+        tlp.leftMargin = dp(8)
         row.addView(title, tlp)
 
         if (scoreLabel != null) {
             val info = LinearLayout(ctx)
             info.orientation = VERTICAL
             info.gravity = Gravity.CENTER
-            info.background = Ui.infoBg(ctx)
+            info.background = Ui.badge(ctx, Ui.BADGE, 12f, 3f, 0f)
             info.setPadding(dp(10), dp(3), dp(10), dp(4))
             valueView.typeface = Ui.title
-            valueView.textSize = 21f
-            valueView.setTextColor(Color.WHITE)
+            valueView.textSize = 20f
+            valueView.setTextColor(Ui.INK)
             valueView.gravity = Gravity.CENTER
             valueView.text = "0"
             info.addView(valueView)
-            val cap = capView
-            cap.text = scoreLabel
-            cap.typeface = Ui.body
-            cap.textSize = 11f
-            cap.setTextColor(Ui.CAPTION)
-            cap.gravity = Gravity.CENTER
-            info.addView(cap)
+            capView.text = scoreLabel
+            capView.typeface = Ui.bold
+            capView.textSize = 10f
+            capView.setTextColor(Ui.INK_SOFT)
+            capView.gravity = Gravity.CENTER
+            info.addView(capView)
             val ilp = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
-            ilp.leftMargin = dp(8)
+            ilp.leftMargin = dp(6)
             row.addView(info, ilp)
         }
         addView(row)
 
-        val line = View(ctx)
-        line.setBackgroundColor(Color.WHITE)
-        val llp = LayoutParams(LayoutParams.MATCH_PARENT, dp(3))
-        llp.topMargin = dp(6)
-        addView(line, llp)
-
         if (subtitleText != null) {
             val st = TextView(ctx)
             st.text = subtitleText
-            st.typeface = Ui.body
-            st.textSize = 14f
-            st.setTextColor(Ui.INK_SOFT)
-            st.setPadding(dp(2), dp(4), 0, 0)
+            st.typeface = Ui.bold
+            st.textSize = 12f
+            st.letterSpacing = 0.08f
+            st.setTextColor(Ui.ON_BG)
+            st.setPadding(dp(4), dp(8), 0, 0)
             addView(st)
         }
     }
@@ -355,27 +454,27 @@ class HeaderBar(ctx: Context, titleText: String, subtitleText: String?, scoreLab
     fun setLabel(v: String) { capView.text = v }
 }
 
-/** Fila de respuesta: nombre a la izquierda, número y etiqueta de posición a la derecha. */
+/** Fila de respuesta: nombre a la izquierda y etiqueta de posición a la derecha. */
 class OptionRow(ctx: Context, number: Int) : LinearLayout(ctx) {
     enum class State { NORMAL, CORRECT, WRONG, OFF }
 
-    private val nameView = TextView(ctx)
+    private val nameView = FitText(ctx)
     private val tagBox = FrameLayout(ctx)
 
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = Ui.dp(ctx, 54)
-        setPadding(Ui.dp(ctx, 30), Ui.dp(ctx, 6), Ui.dp(ctx, 28), Ui.dp(ctx, 6))
+        minimumHeight = Ui.dp(ctx, 62)
+        setPadding(Ui.dp(ctx, 18), Ui.dp(ctx, 6), Ui.dp(ctx, 22), Ui.dp(ctx, 10))
         isClickable = true
 
-        nameView.typeface = Ui.body
-        nameView.textSize = 21f
+        nameView.typeface = Ui.bold
+        nameView.textSize = 19f
         nameView.maxLines = 1
         nameView.isDuplicateParentStateEnabled = true
         addView(nameView, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 
-        val tlp = LayoutParams(Ui.dp(ctx, 54), LayoutParams.WRAP_CONTENT)
+        val tlp = LayoutParams(Ui.dp(ctx, 50), LayoutParams.WRAP_CONTENT)
         tlp.leftMargin = Ui.dp(ctx, 10)
         addView(tagBox, tlp)
         show(State.NORMAL)
@@ -388,7 +487,7 @@ class OptionRow(ctx: Context, number: Int) : LinearLayout(ctx) {
     fun setPos(code: String?) {
         tagBox.removeAllViews()
         if (code != null) {
-            tagBox.addView(Ui.tag(context, code, Ui.posColor(code), 50, 13f),
+            tagBox.addView(Ui.tag(context, code, Ui.posColor(code), 46, 12f),
                 FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         }
     }
@@ -402,81 +501,21 @@ class OptionRow(ctx: Context, number: Int) : LinearLayout(ctx) {
             }
             State.OFF -> {
                 background = Ui.rowStates(context)
-                nameView.setTextColor(Color.parseColor("#5F76B8"))
+                nameView.setTextColor(Ui.CAPTION)
             }
             State.CORRECT -> {
-                background = Ui.rowFlat(context, Color.parseColor("#34B24A"), Color.parseColor("#1B7A2E"), Color.parseColor("#0E4A1A"))
-                nameView.setTextColor(Color.WHITE)
+                background = Ui.rowFlat(context, Ui.OK_FILL)
+                nameView.setTextColor(Ui.INK)
             }
             State.WRONG -> {
-                background = Ui.rowFlat(context, Color.parseColor("#D9503F"), Color.parseColor("#8E241C"), Color.parseColor("#5E1812"))
-                nameView.setTextColor(Color.WHITE)
+                background = Ui.rowFlat(context, Ui.BAD_FILL)
+                nameView.setTextColor(Ui.INK)
             }
         }
     }
 }
 
-/** Cancha en miniatura con la formación 4-2-2-2 (como el mapa de PES). */
-class PitchView(ctx: Context) : View(ctx) {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    override fun onDraw(c: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val b = Ui.dpf(context, 3f)
-        p.style = Paint.Style.FILL
-        p.color = Color.parseColor("#4F7FAE")
-        c.drawRect(0f, 0f, w, h, p)
-        val l = b
-        val t = b
-        val r = w - b
-        val bt = h - b
-        val stripes = 10
-        for (i in 0 until stripes) {
-            p.color = if (i % 2 == 0) Color.parseColor("#4E8B3B") else Color.parseColor("#427C31")
-            c.drawRect(l + (r - l) * i / stripes, t, l + (r - l) * (i + 1) / stripes, bt, p)
-        }
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = Ui.dpf(context, 1.3f)
-        p.color = Color.parseColor("#E9F1E4")
-        c.drawRect(l + 2, t + 2, r - 2, bt - 2, p)
-        val mx = (l + r) / 2
-        c.drawLine(mx, t + 2, mx, bt - 2, p)
-        val cy = (t + bt) / 2
-        c.drawCircle(mx, cy, (bt - t) * 0.17f, p)
-        val bw = (r - l) * 0.16f
-        val bh = (bt - t) * 0.5f
-        c.drawRect(l + 2, cy - bh / 2, l + 2 + bw, cy + bh / 2, p)
-        c.drawRect(r - 2 - bw, cy - bh / 2, r - 2, cy + bh / 2, p)
-        val sw = (r - l) * 0.06f
-        val sh = (bt - t) * 0.24f
-        c.drawRect(l + 2, cy - sh / 2, l + 2 + sw, cy + sh / 2, p)
-        c.drawRect(r - 2 - sw, cy - sh / 2, r - 2, cy + sh / 2, p)
-
-        fun dot(fx: Float, fy: Float, color: Int) {
-            val x = l + (r - l) * fx
-            val y = t + (bt - t) * fy
-            p.style = Paint.Style.FILL
-            p.color = color
-            c.drawCircle(x, y, Ui.dpf(context, 4.2f), p)
-            p.style = Paint.Style.STROKE
-            p.strokeWidth = Ui.dpf(context, 1f)
-            p.color = Color.parseColor("#13210F")
-            c.drawCircle(x, y, Ui.dpf(context, 4.2f), p)
-        }
-        val yellow = Color.parseColor("#E6B93C")
-        val blue = Color.parseColor("#4DA3F0")
-        val green = Color.parseColor("#62C94E")
-        val red = Color.parseColor("#E5483C")
-        dot(0.04f, 0.5f, yellow)
-        listOf(0.14f, 0.38f, 0.62f, 0.86f).forEach { dot(0.16f, it, blue) }
-        listOf(0.36f, 0.64f).forEach { dot(0.40f, it, green) }
-        listOf(0.26f, 0.74f).forEach { dot(0.60f, it, green) }
-        listOf(0.38f, 0.62f).forEach { dot(0.80f, it, red) }
-    }
-}
-
-/** Selector con flechas doradas: ◀ VALOR ▶ */
+/** Selector con flechas: ◀ VALOR ▶ */
 class Chooser(ctx: Context, caption: String, private val options: List<String>, index: Int, private val allow: ((Int) -> String?)? = null, private val onChange: (Int) -> Unit) : LinearLayout(ctx) {
     private var idx = index
     private val valueView = TextView(ctx)
@@ -488,22 +527,22 @@ class Chooser(ctx: Context, caption: String, private val options: List<String>, 
         setPadding(dp(4), dp(3), dp(4), dp(3))
         val cap = TextView(ctx)
         cap.text = caption
-        cap.typeface = Ui.body
+        cap.typeface = Ui.bold
         cap.textSize = 12f
-        cap.setTextColor(Ui.CAPTION)
+        cap.setTextColor(Ui.INK_SOFT)
         addView(cap)
 
         val row = LinearLayout(ctx)
         row.orientation = HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.addView(arrow(false), LayoutParams(dp(34), dp(30)))
+        row.addView(arrow(false), LayoutParams(dp(38), dp(32)))
         valueView.typeface = Ui.title
-        valueView.textSize = 17f
-        valueView.setTextColor(Color.WHITE)
+        valueView.textSize = 16f
+        valueView.setTextColor(Ui.INK)
         valueView.gravity = Gravity.CENTER
         valueView.maxLines = 1
         row.addView(valueView, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        row.addView(arrow(true), LayoutParams(dp(34), dp(30)))
+        row.addView(arrow(true), LayoutParams(dp(38), dp(32)))
         addView(row)
         refresh()
     }
@@ -513,6 +552,7 @@ class Chooser(ctx: Context, caption: String, private val options: List<String>, 
         f.isClickable = true
         val iv = ImageView(context)
         iv.setImageResource(R.drawable.ic_tri)
+        iv.setColorFilter(Ui.ACCENT)
         if (!forward) iv.scaleX = -1f
         iv.setPadding(dp(8), dp(6), dp(8), dp(6))
         f.addView(iv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -533,171 +573,46 @@ class Chooser(ctx: Context, caption: String, private val options: List<String>, 
     private fun refresh() { valueView.text = options[idx] }
 }
 
-/** Fila de modo del menú: título, descripción, número y etiqueta de color. */
-class ModeRow(ctx: Context, titleText: String, desc: String, iconRes: Int, iconColor: Int, selected: Boolean = false) : LinearLayout(ctx) {
-    init {
-        orientation = HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(Ui.dp(ctx, 30), Ui.dp(ctx, 10), Ui.dp(ctx, 28), Ui.dp(ctx, 10))
-        isClickable = true
-        background = if (selected) Ui.rowSelected(ctx) else Ui.rowStates(ctx)
-        val titleColor: ColorStateList = if (selected) ColorStateList.valueOf(Ui.INK_DARK) else Ui.textOnRow()
-        val softColor: ColorStateList = if (selected) ColorStateList.valueOf(Color.parseColor("#2A3A80")) else Ui.softOnRow()
-
-        val col = LinearLayout(ctx)
-        col.orientation = VERTICAL
-        val t = TextView(ctx)
-        t.text = titleText
-        t.typeface = Ui.body
-        t.textSize = 26f
-        t.setTextColor(titleColor)
-        t.isDuplicateParentStateEnabled = true
-        col.addView(t)
-        val d = TextView(ctx)
-        d.text = desc
-        d.typeface = Ui.body
-        d.textSize = 15f
-        d.setTextColor(softColor)
-        d.isDuplicateParentStateEnabled = true
-        col.addView(d)
-        addView(col, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-
-        val icon = ImageView(ctx)
-        icon.setImageResource(iconRes)
-        icon.scaleType = ImageView.ScaleType.FIT_CENTER
-        icon.isDuplicateParentStateEnabled = true
-        icon.imageTintList = if (selected) ColorStateList.valueOf(Ui.INK_DARK) else ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(Ui.INK_DARK, iconColor))
-        val ilp = LayoutParams(Ui.dp(ctx, 34), Ui.dp(ctx, 34))
-        ilp.leftMargin = Ui.dp(ctx, 8)
-        addView(icon, ilp)
-    }
-}
-
-/** Caja oscura con el ranking y una barra de color (como las barras de atributos). */
+/** Caja con el ranking y una barra de color. */
 class RankBox(ctx: Context, rank: Int, total: Int) : LinearLayout(ctx) {
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER
-        background = Ui.infoBg(ctx)
+        background = Ui.badge(ctx, Ui.BADGE, 12f, 3f, 0f)
         setPadding(Ui.dp(ctx, 8), Ui.dp(ctx, 4), Ui.dp(ctx, 8), Ui.dp(ctx, 6))
         val color = Ui.heat(rank)
         val num = TextView(ctx)
         num.text = "#$rank"
         num.typeface = Ui.title
-        num.textSize = 17f
+        num.textSize = 16f
         num.setTextColor(color)
         num.gravity = Gravity.CENTER
         addView(num)
         val fill = (100 * (1 - ln(rank.toDouble()) / ln(max(total, 2).toDouble()))).toInt().coerceIn(4, 100)
         val bar = BarView(ctx, fill, color)
-        val blp = LayoutParams(Ui.dp(ctx, 70), Ui.dp(ctx, 7))
+        val blp = LayoutParams(Ui.dp(ctx, 70), Ui.dp(ctx, 8))
         blp.topMargin = Ui.dp(ctx, 3)
         addView(bar, blp)
     }
 }
 
-/** Barra de atributo: pista negra y relleno de color con brillo. */
+/** Barra de atributo: pista clara con contorno y relleno de color. */
 class BarView(ctx: Context, private val pct: Int, private val color: Int) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val d = ctx.resources.displayMetrics.density
 
     override fun onDraw(c: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
+        val s = 1.5f * d
         p.style = Paint.Style.FILL
-        p.color = Color.parseColor("#2A3038")
+        p.color = Ui.blend(Ui.BADGE, Ui.INK, 0.15f)
         c.drawRect(0f, 0f, w, h, p)
-        val fillRight = (w - 2f) * pct / 100f + 1f
         p.color = color
-        c.drawRect(1f, 1f, fillRight, h - 1f, p)
-        p.color = Color.argb(80, 255, 255, 255)
-        c.drawRect(1f, 1f, fillRight, h / 2f, p)
-    }
-}
-
-
-/** Fondo azul noche con franjas diagonales y círculo de cancha, como el menú retro. */
-class RetroBg(ctx: Context) : View(ctx) {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val path = Path()
-
-    override fun onDraw(c: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        p.style = Paint.Style.FILL
-        p.color = Ui.BG_BASE
-        c.drawRect(0f, 0f, w, h, p)
-        p.color = Ui.BG_BAND
-        band(c, w, h * 0.30f, h * 0.20f, h * 0.08f)
-        band(c, w, h * 0.72f, h * 0.62f, h * 0.08f)
+        c.drawRect(s, s, s + (w - 2 * s) * pct / 100f, h - s, p)
         p.style = Paint.Style.STROKE
-        p.strokeWidth = Ui.dpf(context, 3f)
-        p.color = Ui.BG_LINE
-        val r = w * 0.30f
-        c.drawCircle(w * 0.88f, h * 0.90f, r, p)
-        c.drawLine(w * 0.88f - r, h * 0.90f, 0f, h * 0.90f, p)
+        p.strokeWidth = s * 2
+        p.color = Ui.INK
+        c.drawRect(0f, 0f, w, h, p)
     }
-
-    private fun band(c: Canvas, w: Float, leftY: Float, rightY: Float, thick: Float) {
-        path.reset()
-        path.moveTo(0f, leftY)
-        path.lineTo(w, rightY)
-        path.lineTo(w, rightY + thick)
-        path.lineTo(0f, leftY + thick)
-        path.close()
-        c.drawPath(path, p)
-    }
-}
-
-/** Paralelogramo con degradé vertical y borde: la forma de los ítems del menú. */
-class SkewDrawable(
-    private val top: Int,
-    private val bottom: Int,
-    line: Int,
-    private val strokePx: Float,
-    private val skewPx: Float
-) : Drawable() {
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val path = Path()
-
-    init {
-        linePaint.style = Paint.Style.STROKE
-        linePaint.strokeWidth = strokePx
-        linePaint.color = line
-    }
-
-    override fun onBoundsChange(b: Rect) {
-        val h = strokePx / 2f
-        val l = b.left + h
-        val t = b.top + h
-        val r = b.right - h
-        val bt = b.bottom - h
-        val s = minOf(skewPx, (r - l) / 3f)
-        path.reset()
-        path.moveTo(l + s, t)
-        path.lineTo(r, t)
-        path.lineTo(r - s, bt)
-        path.lineTo(l, bt)
-        path.close()
-        fillPaint.shader = LinearGradient(0f, t, 0f, bt, top, bottom, Shader.TileMode.CLAMP)
-    }
-
-    override fun draw(c: Canvas) {
-        c.drawPath(path, fillPaint)
-        if (strokePx > 0f) c.drawPath(path, linePaint)
-    }
-
-    override fun setAlpha(alpha: Int) {
-        fillPaint.alpha = alpha
-        linePaint.alpha = alpha
-    }
-
-    override fun setColorFilter(colorFilter: ColorFilter?) {
-        fillPaint.colorFilter = colorFilter
-        linePaint.colorFilter = colorFilter
-    }
-
-    @Suppress("OVERRIDE_DEPRECATION")
-    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }

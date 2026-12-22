@@ -200,7 +200,7 @@ class OneByOneActivity : Activity() {
             none.text = "SIN RESULTADOS"
             none.typeface = Ui.title
             none.textSize = 15f
-            none.setTextColor(Ui.CAPTION)
+            none.setTextColor(Ui.ON_BG)
             none.gravity = Gravity.CENTER
             none.setPadding(dp(8), dp(18), dp(8), dp(18))
             sugBox.addView(none)
@@ -268,7 +268,7 @@ class OneByOneActivity : Activity() {
         doneBtn.isEnabled = false
         otherBtn.visibility = View.VISIBLE
         otherBtn.isEnabled = false
-        setStatus("ELIGIENDO PLANTEL...", Color.WHITE)
+        setStatus("ELIGIENDO PLANTEL...", Ui.TEXT)
         thread {
             try {
                 val body = JSONObject().put("p_scope", Settings.scope(this)).put("p_exclude", Recent.json(this, "onebyone"))
@@ -284,7 +284,7 @@ class OneByOneActivity : Activity() {
                     input.isEnabled = true
                     doneBtn.isEnabled = true
                     otherBtn.isEnabled = true
-                    setStatus(label + "\nPLANTEL DE " + total + " JUGADORES", Color.WHITE)
+                    setStatus(label + "\nPLANTEL DE " + total + " JUGADORES", Ui.TEXT)
                     renderPicks()
                 }
             } catch (e: Exception) {
@@ -304,7 +304,7 @@ class OneByOneActivity : Activity() {
             hint.text = "TODAVÍA NO NOMBRASTE A NADIE"
             hint.typeface = Ui.title
             hint.textSize = 15f
-            hint.setTextColor(Ui.CAPTION)
+            hint.setTextColor(Ui.ON_BG)
             hint.gravity = Gravity.CENTER
             hint.setPadding(dp(8), dp(24), dp(8), dp(24))
             listBox.addView(hint)
@@ -322,7 +322,7 @@ class OneByOneActivity : Activity() {
 
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
-        col.addView(text(p.name, 20f, Color.WHITE, 1))
+        col.addView(text(p.name, 20f, Ui.TEXT, 1))
         if (p.sub.isNotEmpty()) col.addView(text(p.sub, 12f, Ui.INK_SOFT, 1))
         row.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f))
 
@@ -365,7 +365,7 @@ class OneByOneActivity : Activity() {
         showSuggestions(emptyList(), false)
         doneBtn.isEnabled = false
         otherBtn.isEnabled = false
-        setStatus("CORRIGIENDO...", Color.WHITE)
+        setStatus("CORRIGIENDO...", Ui.TEXT)
         val arr = JSONArray()
         picks.forEach { arr.put(it.qid) }
         thread {
@@ -388,11 +388,10 @@ class OneByOneActivity : Activity() {
     private fun names(a: JSONArray): List<String> = (0 until a.length()).map { a.getString(it) }
 
     private fun showResult(r: JSONObject) {
-        val hits = names(r.getJSONArray("hits"))
-        val doubtful = names(r.getJSONArray("doubtful"))
-        val wrong = names(r.getJSONArray("wrong"))
+        val hits = (names(r.getJSONArray("hits")) + names(r.getJSONArray("doubtful"))).sorted()
+                val wrong = names(r.getJSONArray("wrong"))
         val missed = names(r.getJSONArray("missed"))
-        val tot = r.getInt("total")
+        val tot = maxOf(r.getInt("total"), hits.size)
 
         header.setLabel("ACIERTOS")
         header.setScore(hits.size.toString() + "/" + tot)
@@ -400,12 +399,11 @@ class OneByOneActivity : Activity() {
         val gain = Progress.onOneByOne(this, hits.size, tot, wrong.size)
         if (hits.isNotEmpty()) Game.celebrate(this, gain) else Sfx.bad(this)
         val good = hits.size * 2 >= tot
-        setStatus(Game.winMessage(label + "\nACERTASTE " + hits.size + " DE " + tot, gain), if (good) Ui.TXT_OK else Color.WHITE)
+        setStatus(Game.winMessage(label + "\nACERTASTE " + hits.size + " DE " + tot, gain), if (good) Ui.TXT_OK else Ui.TEXT)
 
         listBox.removeAllViews()
         section("ACIERTOS (" + hits.size + ")", Ui.TXT_OK, hits, "✓", Kind.HIT)
         section("ERRORES (" + wrong.size + ")", Ui.TXT_BAD, wrong, "✗", Kind.WRONG)
-        section("DUDOSOS · NO SUMAN NI RESTAN", Ui.GOLD, doubtful, "?", Kind.DOUBT)
         section("FALTARON (" + missed.size + ")", Ui.CAPTION, missed, "—", Kind.MISSED)
 
         listFrame.visibility = View.VISIBLE
@@ -419,10 +417,11 @@ class OneByOneActivity : Activity() {
 
     private fun section(title: String, color: Int, list: List<String>, mark: String, kind: Kind) {
         if (list.isEmpty()) return
-        val head = text(title, 16f, color, 1)
-        head.typeface = Ui.title
-        head.setPadding(dp(4), dp(10), 0, dp(4))
-        listBox.addView(head)
+        val head = Ui.sectionHead(this, title, color)
+        val hlp = LinearLayout.LayoutParams(MATCH, WRAP)
+        hlp.topMargin = dp(10)
+        hlp.bottomMargin = dp(6)
+        listBox.addView(head, hlp)
         list.forEach { listBox.addView(resultRow(it, mark, kind)) }
     }
 
@@ -432,11 +431,11 @@ class OneByOneActivity : Activity() {
         row.gravity = Gravity.CENTER_VERTICAL
         row.minimumHeight = dp(46)
         row.setPadding(dp(30), dp(6), dp(26), dp(6))
-        var fg = Color.WHITE
+        var fg = Ui.TEXT
         when (kind) {
-            Kind.HIT -> row.background = Ui.rowFlat(this, Color.parseColor("#34B24A"), Color.parseColor("#1B7A2E"), Color.parseColor("#0E4A1A"))
-            Kind.WRONG -> row.background = Ui.rowFlat(this, Color.parseColor("#D9503F"), Color.parseColor("#8E241C"), Color.parseColor("#5E1812"))
-            Kind.DOUBT -> row.background = Ui.rowFlat(this, Color.parseColor("#B9871A"), Color.parseColor("#7A5A10"), Color.parseColor("#4D3808"))
+            Kind.HIT -> row.background = Ui.rowFlat(this, Ui.OK_FILL)
+            Kind.WRONG -> row.background = Ui.rowFlat(this, Ui.BAD_FILL)
+            Kind.DOUBT -> row.background = Ui.rowFlat(this, Ui.OK_FILL)
             Kind.MISSED -> {
                 row.background = Ui.rowNormal(this)
                 fg = Ui.INK_SOFT

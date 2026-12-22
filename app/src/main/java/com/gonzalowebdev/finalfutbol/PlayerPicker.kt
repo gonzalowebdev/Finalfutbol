@@ -128,7 +128,7 @@ class PlayerPicker(
             none.text = "SIN RESULTADOS"
             none.typeface = Ui.title
             none.textSize = 15f
-            none.setTextColor(Ui.CAPTION)
+            none.setTextColor(Ui.ON_BG)
             none.gravity = Gravity.CENTER
             none.setPadding(dp(8), dp(18), dp(8), dp(18))
             box.addView(none)

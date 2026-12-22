@@ -53,6 +53,12 @@ class OptionsActivity : Activity() {
         panel.addView(Chooser(this, "Sonido", listOf("ACTIVADO", "APAGADO"), if (Settings.sound(this)) 0 else 1) {
             Settings.setSound(this, it == 0)
         })
+        panel.addView(divider())
+        panel.addView(Chooser(this, "Paleta de colores", Theme.palettes.map { it.name }, Settings.palette(this)) {
+            Settings.setPalette(this, it)
+            Theme.load(this)
+            recreate()
+        })
         content.addView(panel, LinearLayout.LayoutParams(MATCH, WRAP))
 
         val info = Ui.messageBar(this)
@@ -99,7 +105,7 @@ class OptionsActivity : Activity() {
 
     private fun divider(): View {
         val v = View(this)
-        v.setBackgroundColor(Color.parseColor("#27303C"))
+        v.setBackgroundColor(Ui.blend(Ui.BADGE, Ui.INK, 0.3f))
         v.layoutParams = LinearLayout.LayoutParams(MATCH, dp(1))
         return v
     }

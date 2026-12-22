@@ -140,7 +140,7 @@ class PyramidActivity : Activity() {
         giveUpBtn.visibility = View.VISIBLE
         giveUpBtn.isEnabled = false
         header.setScore("70")
-        setStatus("ELIGIENDO JUGADOR OCULTO...", Color.WHITE)
+        setStatus("ELIGIENDO JUGADOR OCULTO...", Ui.TEXT)
         thread {
             try {
                 val body = Settings.body(this).put("p_exclude", Recent.json(this, "pyramid"))
@@ -181,7 +181,7 @@ class PyramidActivity : Activity() {
     private fun reveal(prefix: String) {
         shown++
         header.setScore(value(shown).toString())
-        setStatus(prefix + "PISTA " + shown + " DE " + clues.size + " · VALE " + value(shown) + " PUNTOS", Color.WHITE)
+        setStatus(prefix + "PISTA " + shown + " DE " + clues.size + " · VALE " + value(shown) + " PUNTOS", Ui.TEXT)
         nextBtn.isEnabled = shown < clues.size
         listBox.removeAllViews()
         for (i in shown downTo 1) listBox.addView(clueRow(i, clues[i - 1], i == shown))
@@ -192,8 +192,8 @@ class PyramidActivity : Activity() {
         row.orientation = LinearLayout.VERTICAL
         row.setPadding(dp(30), dp(8), dp(26), dp(8))
         row.background = if (latest) Ui.rowSelected(this) else Ui.rowNormal(this)
-        val fg = if (latest) Ui.INK_DARK else Color.WHITE
-        val soft = if (latest) Color.parseColor("#2A3A80") else Ui.INK_SOFT
+        val fg = if (latest) Ui.INK_DARK else Ui.TEXT
+        val soft = if (latest) Ui.SEL_SUB else Ui.INK_SOFT
         row.addView(txt("PISTA " + n, 12f, soft))
         val name = txt(c.name, 22f, fg)
         name.maxLines = 1

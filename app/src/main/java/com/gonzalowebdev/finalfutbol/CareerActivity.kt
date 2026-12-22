@@ -125,7 +125,7 @@ class CareerActivity : Activity() {
         answered = false
         timer.hide()
         retryButton.visibility = View.GONE
-        setMessage("CARGANDO...", Color.WHITE)
+        setMessage("CARGANDO...", Ui.TEXT)
         logosBox.removeAllViews()
         rows.forEach { it.text = ""; it.setPos(null); it.show(OptionRow.State.OFF) }
         prefetcher.next { res ->
@@ -142,7 +142,7 @@ class CareerActivity : Activity() {
     private fun showRound(r: CareerRound) {
         correctName = r.name
         showLogos(r.clubs)
-        setMessage("¿QUÉ JUGADOR PASÓ POR ESTOS CLUBES?", Color.WHITE)
+        setMessage("¿QUÉ JUGADOR PASÓ POR ESTOS CLUBES?", Ui.TEXT)
         val options = (listOf(Opt(r.name, r.pos)) + r.wrong).shuffled()
         rows.forEachIndexed { i, row ->
             val o = options.getOrNull(i)
