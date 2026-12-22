@@ -78,6 +78,7 @@ class FarewellActivity : Activity() {
         input.setHintTextColor(Ui.CAPTION)
         input.setTextColor(Ui.INK)
         input.typeface = Ui.body
+        input.includeFontPadding = false
         input.textSize = 21f
         input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         input.imeOptions = EditorInfo.IME_ACTION_DONE
@@ -243,6 +244,7 @@ class FarewellActivity : Activity() {
         val tv = TextView(this)
         tv.text = t
         tv.typeface = Ui.body
+        tv.includeFontPadding = false
         tv.textSize = size
         tv.maxLines = 1
         tv.setTextColor(color)
@@ -255,7 +257,7 @@ class FarewellActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.minimumHeight = dp(50)
-        row.setPadding(dp(30), dp(5), dp(26), dp(5))
+        row.setPadding(dp(18), dp(5), dp(22), dp(9))
         row.background = if (p == null) Ui.rowFlat(this, Ui.EMPTY) else Ui.rowNormal(this)
 
         val tag = Ui.tag(this, slots[i], Ui.posColor(when (slots[i]) { "POR" -> "GK"; "DEF" -> "CB"; "MED" -> "CM"; else -> "CF" }), 52, 13f)
@@ -338,7 +340,7 @@ class FarewellActivity : Activity() {
                 row.orientation = LinearLayout.HORIZONTAL
                 row.gravity = Gravity.CENTER_VERTICAL
                 row.minimumHeight = dp(44)
-                row.setPadding(dp(30), dp(5), dp(26), dp(5))
+                row.setPadding(dp(18), dp(5), dp(22), dp(9))
                 row.background = Ui.rowNormal(this)
                 row.addView(txt(Pos.group(x.optString("pos")), 14f, Ui.GOLD), LinearLayout.LayoutParams(dp(44), WRAP))
                 row.addView(txt(x.getString("name"), 18f, Ui.TEXT), LinearLayout.LayoutParams(0, WRAP, 1f))

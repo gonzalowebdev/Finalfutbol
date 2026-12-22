@@ -84,13 +84,10 @@ class MenuActivity : Activity() {
 
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.clipToPadding = false
-        root.clipChildren = false
-        root.setPadding(dp(16), dp(16), dp(16), dp(14))
+        root.setPadding(dp(16), dp(16), dp(12), dp(14))
 
         val header = HomeHeader(this, "ELEGÍ UN MODO DE JUEGO")
         val hlp = LinearLayout.LayoutParams(MATCH, dp(134))
-        hlp.rightMargin = -dp(4)
         hlp.bottomMargin = dp(6)
         root.addView(header, hlp)
 
@@ -101,6 +98,7 @@ class MenuActivity : Activity() {
         val got = xp - start
         val pill = XpPill(this, got.toFloat() / need, "NIVEL " + lvl + " · " + Progress.title(lvl), got.toString() + "/" + need + " XP")
         val plp = LinearLayout.LayoutParams(MATCH, dp(38))
+        plp.rightMargin = dp(4)
         plp.bottomMargin = dp(10)
         root.addView(pill, plp)
 
@@ -120,7 +118,6 @@ class MenuActivity : Activity() {
         scroll.isVerticalScrollBarEnabled = false
         scroll.addView(list)
         val slp = LinearLayout.LayoutParams(MATCH, 0, 1f)
-        slp.rightMargin = -dp(4)
         slp.bottomMargin = dp(2)
         root.addView(scroll, slp)
 
@@ -132,6 +129,7 @@ class MenuActivity : Activity() {
         val line = TextView(this)
         line.text = selected.long
         line.typeface = Ui.body
+        line.includeFontPadding = false
         Ui.sizeDp(line, 13f)
         line.setLineSpacing(0f, 1.3f)
         line.gravity = Gravity.CENTER
@@ -142,6 +140,7 @@ class MenuActivity : Activity() {
             val b = TextView(this)
             b.text = "TU MEJOR: " + best + " " + Scores.unit(selected.key)
             b.typeface = Ui.title
+            b.includeFontPadding = false
             Ui.sizeDp(b, 13f)
             b.setLineSpacing(0f, 1.3f)
             b.gravity = Gravity.CENTER
@@ -149,7 +148,7 @@ class MenuActivity : Activity() {
             desc.addView(b)
         }
         val dlp = LinearLayout.LayoutParams(MATCH, WRAP)
-        dlp.rightMargin = -dp(3)
+        dlp.rightMargin = dp(1)
         dlp.bottomMargin = dp(7)
         root.addView(desc, dlp)
 
@@ -160,7 +159,7 @@ class MenuActivity : Activity() {
         scopes.addView(scopeButton("TODO EL MUNDO", "world"), a)
         scopes.addView(scopeButton("FÚTBOL ARGENTINO", "ar"), LinearLayout.LayoutParams(0, dp(47), 1f))
         val splp = LinearLayout.LayoutParams(MATCH, dp(47))
-        splp.rightMargin = -dp(3)
+        splp.rightMargin = dp(1)
         root.addView(scopes, splp)
         return root
     }
@@ -171,6 +170,7 @@ class MenuActivity : Activity() {
         val tv = TextView(this)
         tv.text = label
         tv.typeface = Ui.title
+        tv.includeFontPadding = false
         Ui.sizeDp(tv, 13f)
         tv.gravity = Gravity.CENTER
         tv.isClickable = true

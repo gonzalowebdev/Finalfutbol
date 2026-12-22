@@ -51,6 +51,7 @@ class AchievementsActivity : Activity() {
         val tv = TextView(this)
         tv.text = text
         tv.typeface = Ui.body
+        tv.includeFontPadding = false
         tv.textSize = size
         tv.setTextColor(color)
         return tv
@@ -63,7 +64,7 @@ class AchievementsActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.minimumHeight = dp(58)
-        row.setPadding(dp(30), dp(9), dp(26), dp(9))
+        row.setPadding(dp(18), dp(9), dp(22), dp(13))
         row.background = if (done) Ui.rowSelected(this) else Ui.rowNormal(this)
 
         val col = LinearLayout(this)

@@ -28,7 +28,7 @@ class TimerBar(ctx: Context) : View(ctx) {
         c.drawRect(s, s, s + (w - 2 * s) * frac, h - s, p)
         p.style = Paint.Style.STROKE
         p.strokeWidth = s * 2
-        p.color = Ui.INK
+        p.color = Ui.LINE
         c.drawRect(0f, 0f, w, h, p)
     }
 }

@@ -55,6 +55,7 @@ class RankingActivity : Activity() {
         val tv = TextView(this)
         tv.text = text
         tv.typeface = Ui.body
+        tv.includeFontPadding = false
         tv.textSize = size
         tv.setTextColor(color)
         return tv
@@ -97,7 +98,7 @@ class RankingActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.minimumHeight = dp(46)
-        row.setPadding(dp(30), dp(7), dp(26), dp(7))
+        row.setPadding(dp(18), dp(7), dp(22), dp(11))
         row.background = if (top) Ui.rowSelected(this) else Ui.rowNormal(this)
 
         val num = label(n.toString(), 20f, soft)

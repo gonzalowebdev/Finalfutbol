@@ -86,6 +86,7 @@ class OneByOneActivity : Activity() {
         input.setHintTextColor(Ui.CAPTION)
         input.setTextColor(Ui.INK)
         input.typeface = Ui.body
+        input.includeFontPadding = false
         input.textSize = 21f
         input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         input.imeOptions = EditorInfo.IME_ACTION_DONE
@@ -199,6 +200,7 @@ class OneByOneActivity : Activity() {
             val none = TextView(this)
             none.text = "SIN RESULTADOS"
             none.typeface = Ui.title
+            none.includeFontPadding = false
             none.textSize = 15f
             none.setTextColor(Ui.ON_BG)
             none.gravity = Gravity.CENTER
@@ -213,12 +215,13 @@ class OneByOneActivity : Activity() {
     private fun sugRow(s: Sug): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.VERTICAL
-        row.setPadding(dp(30), dp(8), dp(26), dp(8))
+        row.setPadding(dp(18), dp(8), dp(22), dp(12))
         row.isClickable = true
         row.background = Ui.rowStates(this)
         val name = TextView(this)
         name.text = s.name
         name.typeface = Ui.body
+        name.includeFontPadding = false
         name.textSize = 21f
         name.maxLines = 1
         name.setTextColor(Ui.textOnRow())
@@ -228,6 +231,7 @@ class OneByOneActivity : Activity() {
             val d = TextView(this)
             d.text = s.sub
             d.typeface = Ui.body
+            d.includeFontPadding = false
             d.textSize = 13f
             d.maxLines = 1
             d.setTextColor(Ui.softOnRow())
@@ -303,6 +307,7 @@ class OneByOneActivity : Activity() {
             val hint = TextView(this)
             hint.text = "TODAVÍA NO NOMBRASTE A NADIE"
             hint.typeface = Ui.title
+            hint.includeFontPadding = false
             hint.textSize = 15f
             hint.setTextColor(Ui.ON_BG)
             hint.gravity = Gravity.CENTER
@@ -317,7 +322,7 @@ class OneByOneActivity : Activity() {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(30), dp(8), dp(22), dp(8))
+        row.setPadding(dp(18), dp(8), dp(22), dp(12))
         row.background = Ui.rowNormal(this)
 
         val col = LinearLayout(this)
@@ -347,6 +352,7 @@ class OneByOneActivity : Activity() {
         val tv = TextView(this)
         tv.text = t
         tv.typeface = Ui.body
+        tv.includeFontPadding = false
         tv.textSize = size
         tv.maxLines = lines
         tv.setTextColor(color)
@@ -430,7 +436,7 @@ class OneByOneActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.minimumHeight = dp(46)
-        row.setPadding(dp(30), dp(6), dp(26), dp(6))
+        row.setPadding(dp(18), dp(6), dp(22), dp(10))
         var fg = Ui.TEXT
         when (kind) {
             Kind.HIT -> row.background = Ui.rowFlat(this, Ui.OK_FILL)

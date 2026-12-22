@@ -127,6 +127,7 @@ class PlayerPicker(
             val none = TextView(act)
             none.text = "SIN RESULTADOS"
             none.typeface = Ui.title
+            none.includeFontPadding = false
             none.textSize = 15f
             none.setTextColor(Ui.ON_BG)
             none.gravity = Gravity.CENTER
@@ -141,12 +142,13 @@ class PlayerPicker(
     private fun row(s: Sug): View {
         val row = LinearLayout(act)
         row.orientation = LinearLayout.VERTICAL
-        row.setPadding(dp(30), dp(8), dp(26), dp(8))
+        row.setPadding(dp(18), dp(8), dp(22), dp(12))
         row.isClickable = true
         row.background = Ui.rowStates(act)
         val name = TextView(act)
         name.text = s.name
         name.typeface = Ui.body
+        name.includeFontPadding = false
         name.textSize = 21f
         name.maxLines = 1
         name.setTextColor(Ui.textOnRow())
@@ -156,6 +158,7 @@ class PlayerPicker(
             val d = TextView(act)
             d.text = s.sub
             d.typeface = Ui.body
+            d.includeFontPadding = false
             d.textSize = 13f
             d.maxLines = 1
             d.setTextColor(Ui.softOnRow())

@@ -53,6 +53,7 @@ class DatabaseActivity : Activity() {
         input.setHintTextColor(Ui.CAPTION)
         input.setTextColor(Ui.INK)
         input.typeface = Ui.body
+        input.includeFontPadding = false
         input.textSize = 21f
         input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         input.imeOptions = EditorInfo.IME_ACTION_DONE
@@ -85,6 +86,7 @@ class DatabaseActivity : Activity() {
         val tv = TextView(this)
         tv.text = t
         tv.typeface = Ui.body
+        tv.includeFontPadding = false
         tv.textSize = size
         tv.setTextColor(color)
         return tv
@@ -94,6 +96,7 @@ class DatabaseActivity : Activity() {
         resultBox.removeAllViews()
         val h = label(text, 15f, Ui.ON_BG)
         h.typeface = Ui.title
+        h.includeFontPadding = false
         h.gravity = Gravity.CENTER
         h.setPadding(dp(8), dp(28), dp(8), dp(28))
         resultBox.addView(h)
@@ -146,7 +149,7 @@ class DatabaseActivity : Activity() {
             row.orientation = LinearLayout.HORIZONTAL
             row.gravity = Gravity.CENTER_VERTICAL
             row.minimumHeight = dp(48)
-            row.setPadding(dp(30), dp(6), dp(26), dp(6))
+            row.setPadding(dp(18), dp(6), dp(22), dp(10))
             row.background = Ui.rowNormal(this)
             val name = label(c.getString("club"), 18f, Ui.TEXT)
             name.maxLines = 2
@@ -154,6 +157,7 @@ class DatabaseActivity : Activity() {
             val y = label(years(if (c.isNull("start")) null else c.getInt("start"),
                 if (c.isNull("end")) null else c.getInt("end"), c.optBoolean("current")), 17f, Ui.GOLD)
             y.typeface = Ui.title
+            y.includeFontPadding = false
             y.gravity = Gravity.END
             y.setPadding(dp(10), 0, 0, 0)
             row.addView(y, LinearLayout.LayoutParams(WRAP, WRAP))

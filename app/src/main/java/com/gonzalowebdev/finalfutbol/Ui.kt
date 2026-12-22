@@ -45,11 +45,12 @@ object Ui {
     val ON_BG: Int get() = Theme.p.ink
     val EMPTY: Int get() = blend(Theme.p.badge, Theme.p.bg, 0.45f)
 
-    val CAPTION = c("#5E5A4C")
-    val TXT_OK = c("#1E7A3A")
-    val TXT_BAD = c("#B3261E")
-    val OK_FILL = c("#9ADBA0")
-    val BAD_FILL = c("#F4A59B")
+    val LINE: Int get() = Theme.p.line
+    val CAPTION: Int get() = Theme.p.caption
+    val TXT_OK: Int get() = Theme.p.okText
+    val TXT_BAD: Int get() = Theme.p.badText
+    val OK_FILL: Int get() = Theme.p.okFill
+    val BAD_FILL: Int get() = Theme.p.badFill
     val DANGER = c("#C8362B")
     val CREAM = c("#FFF6DC")
 
@@ -115,7 +116,7 @@ object Ui {
     }
 
     /** Insignia: rectángulo redondeado con contorno grueso y sombra dura abajo a la derecha. */
-    fun badge(ctx: Context, fill: Int, radiusDp: Float = 14f, strokeDp: Float = 3f, shadowDp: Float = 3f, line: Int = INK): Drawable =
+    fun badge(ctx: Context, fill: Int, radiusDp: Float = 14f, strokeDp: Float = 3f, shadowDp: Float = 3f, line: Int = LINE): Drawable =
         BadgeDrawable(fill, line, dpf(ctx, radiusDp), dpf(ctx, strokeDp), dpf(ctx, shadowDp))
 
     fun panel(ctx: Context): Drawable = badge(ctx, BADGE, 16f, 4f, 4f)
@@ -154,7 +155,7 @@ object Ui {
         tv.text = label
         tv.typeface = bold
         tv.textSize = sizeSp
-        tv.setTextColor(INK)
+        tv.setTextColor(c("#1E1E1E"))
         tv.gravity = Gravity.CENTER
         tv.background = badge(ctx, accent, 8f, 2.5f, 0f)
         tv.setPadding(dp(ctx, 6), dp(ctx, 2), dp(ctx, 6), dp(ctx, 2))
@@ -205,16 +206,16 @@ object Ui {
 
     /** Color de "calor": cuanto más cerca del jugador secreto, más caliente. */
     fun heat(rank: Int): Int = when {
-        rank <= 30 -> c("#D8402F")
-        rank <= 300 -> c("#D98500")
-        rank <= 1500 -> c("#A88A00")
-        else -> c("#2F6DB5")
+        rank <= 30 -> if (Theme.p.dark) c("#FF6B57") else c("#D8402F")
+        rank <= 300 -> if (Theme.p.dark) c("#FFA531") else c("#D98500")
+        rank <= 1500 -> if (Theme.p.dark) c("#E7C53B") else c("#A88A00")
+        else -> if (Theme.p.dark) c("#6AA9F2") else c("#2F6DB5")
     }
 
     /** Casillero de club con número de orden. */
     fun tile(ctx: Context, n: Int, bmp: Bitmap?, name: String): View {
         val f = FrameLayout(ctx)
-        f.background = badge(ctx, BADGE, 11f, 3f, 0f)
+        f.background = badge(ctx, CREAM, 11f, 3f, 0f)
         if (bmp != null) {
             val iv = ImageView(ctx)
             iv.scaleType = ImageView.ScaleType.FIT_CENTER
@@ -227,7 +228,7 @@ object Ui {
             tv.typeface = bold
             tv.textSize = 13f
             tv.gravity = Gravity.CENTER
-            tv.setTextColor(INK)
+            tv.setTextColor(c("#1E1E1E"))
             tv.setPadding(dp(ctx, 6), dp(ctx, 16), dp(ctx, 6), dp(ctx, 6))
             f.addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
@@ -402,14 +403,14 @@ class HeaderBar(ctx: Context, titleText: String, subtitleText: String?, scoreLab
         row.setPadding(dp(12), dp(9), dp(14), dp(13))
 
         val crest = FrameLayout(ctx)
-        crest.background = Ui.badge(ctx, Theme.p.navy, 11f, 3f, 0f)
+        crest.background = Ui.badge(ctx, Theme.p.crest, 11f, 3f, 0f)
         val logo = ImageView(ctx)
         logo.setImageResource(R.drawable.ic_f_mark)
         logo.setPadding(dp(5), dp(5), dp(5), dp(5))
         crest.addView(logo, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         row.addView(crest, LayoutParams(dp(44), dp(44)))
 
-        val title = RetroTitle(ctx, titleText.uppercase(), 24f, Theme.p.headTitle, Ui.INK)
+        val title = RetroTitle(ctx, titleText.uppercase(), 24f, Theme.p.headTitle, Ui.LINE)
         val tlp = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
         tlp.leftMargin = dp(8)
         row.addView(title, tlp)
@@ -421,6 +422,7 @@ class HeaderBar(ctx: Context, titleText: String, subtitleText: String?, scoreLab
             info.background = Ui.badge(ctx, Ui.BADGE, 12f, 3f, 0f)
             info.setPadding(dp(10), dp(3), dp(10), dp(4))
             valueView.typeface = Ui.title
+            valueView.includeFontPadding = false
             valueView.textSize = 20f
             valueView.setTextColor(Ui.INK)
             valueView.gravity = Gravity.CENTER
@@ -428,6 +430,7 @@ class HeaderBar(ctx: Context, titleText: String, subtitleText: String?, scoreLab
             info.addView(valueView)
             capView.text = scoreLabel
             capView.typeface = Ui.bold
+            capView.includeFontPadding = false
             capView.textSize = 10f
             capView.setTextColor(Ui.INK_SOFT)
             capView.gravity = Gravity.CENTER
@@ -442,6 +445,7 @@ class HeaderBar(ctx: Context, titleText: String, subtitleText: String?, scoreLab
             val st = TextView(ctx)
             st.text = subtitleText
             st.typeface = Ui.bold
+            st.includeFontPadding = false
             st.textSize = 12f
             st.letterSpacing = 0.08f
             st.setTextColor(Ui.ON_BG)
@@ -469,6 +473,8 @@ class OptionRow(ctx: Context, number: Int) : LinearLayout(ctx) {
         isClickable = true
 
         nameView.typeface = Ui.bold
+
+        nameView.includeFontPadding = false
         nameView.textSize = 19f
         nameView.maxLines = 1
         nameView.isDuplicateParentStateEnabled = true
@@ -528,6 +534,7 @@ class Chooser(ctx: Context, caption: String, private val options: List<String>, 
         val cap = TextView(ctx)
         cap.text = caption
         cap.typeface = Ui.bold
+        cap.includeFontPadding = false
         cap.textSize = 12f
         cap.setTextColor(Ui.INK_SOFT)
         addView(cap)
@@ -537,6 +544,7 @@ class Chooser(ctx: Context, caption: String, private val options: List<String>, 
         row.gravity = Gravity.CENTER_VERTICAL
         row.addView(arrow(false), LayoutParams(dp(38), dp(32)))
         valueView.typeface = Ui.title
+        valueView.includeFontPadding = false
         valueView.textSize = 16f
         valueView.setTextColor(Ui.INK)
         valueView.gravity = Gravity.CENTER
@@ -584,6 +592,7 @@ class RankBox(ctx: Context, rank: Int, total: Int) : LinearLayout(ctx) {
         val num = TextView(ctx)
         num.text = "#$rank"
         num.typeface = Ui.title
+        num.includeFontPadding = false
         num.textSize = 16f
         num.setTextColor(color)
         num.gravity = Gravity.CENTER
@@ -612,7 +621,7 @@ class BarView(ctx: Context, private val pct: Int, private val color: Int) : View
         c.drawRect(s, s, s + (w - 2 * s) * pct / 100f, h - s, p)
         p.style = Paint.Style.STROKE
         p.strokeWidth = s * 2
-        p.color = Ui.INK
+        p.color = Ui.LINE
         c.drawRect(0f, 0f, w, h, p)
     }
 }

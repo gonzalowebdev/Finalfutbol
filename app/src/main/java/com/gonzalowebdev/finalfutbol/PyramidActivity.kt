@@ -77,6 +77,7 @@ class PyramidActivity : Activity() {
         input.setHintTextColor(Ui.CAPTION)
         input.setTextColor(Ui.INK)
         input.typeface = Ui.body
+        input.includeFontPadding = false
         input.textSize = 21f
         input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         input.imeOptions = EditorInfo.IME_ACTION_DONE
@@ -190,7 +191,7 @@ class PyramidActivity : Activity() {
     private fun clueRow(n: Int, c: Clue, latest: Boolean): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.VERTICAL
-        row.setPadding(dp(30), dp(8), dp(26), dp(8))
+        row.setPadding(dp(18), dp(8), dp(22), dp(12))
         row.background = if (latest) Ui.rowSelected(this) else Ui.rowNormal(this)
         val fg = if (latest) Ui.INK_DARK else Ui.TEXT
         val soft = if (latest) Ui.SEL_SUB else Ui.INK_SOFT
@@ -211,6 +212,7 @@ class PyramidActivity : Activity() {
         val tv = TextView(this)
         tv.text = t
         tv.typeface = Ui.body
+        tv.includeFontPadding = false
         tv.textSize = size
         tv.setTextColor(color)
         return tv

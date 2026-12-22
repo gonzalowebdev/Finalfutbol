@@ -83,6 +83,7 @@ class ContextoActivity : Activity() {
         input.setHintTextColor(Ui.CAPTION)
         input.setTextColor(Ui.INK)
         input.typeface = Ui.body
+        input.includeFontPadding = false
         input.textSize = 21f
         input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         input.imeOptions = EditorInfo.IME_ACTION_DONE
@@ -189,6 +190,7 @@ class ContextoActivity : Activity() {
             val none = TextView(this)
             none.text = "SIN RESULTADOS"
             none.typeface = Ui.title
+            none.includeFontPadding = false
             none.textSize = 15f
             none.setTextColor(Ui.ON_BG)
             none.gravity = Gravity.CENTER
@@ -203,12 +205,13 @@ class ContextoActivity : Activity() {
     private fun sugRow(s: Sug): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.VERTICAL
-        row.setPadding(dp(30), dp(8), dp(26), dp(8))
+        row.setPadding(dp(18), dp(8), dp(22), dp(12))
         row.isClickable = true
         row.background = Ui.rowStates(this)
         val name = TextView(this)
         name.text = s.name
         name.typeface = Ui.body
+        name.includeFontPadding = false
         name.textSize = 21f
         name.maxLines = 1
         name.setTextColor(Ui.textOnRow())
@@ -218,6 +221,7 @@ class ContextoActivity : Activity() {
             val d = TextView(this)
             d.text = s.sub
             d.typeface = Ui.body
+            d.includeFontPadding = false
             d.textSize = 13f
             d.maxLines = 1
             d.setTextColor(Ui.softOnRow())
@@ -347,7 +351,7 @@ class ContextoActivity : Activity() {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(30), dp(9), dp(26), dp(9))
+        row.setPadding(dp(18), dp(9), dp(22), dp(13))
         row.background = if (selected) Ui.rowSelected(this) else Ui.rowNormal(this)
 
         val col = LinearLayout(this)
@@ -355,6 +359,7 @@ class ContextoActivity : Activity() {
         val name = TextView(this)
         name.text = g.name
         name.typeface = Ui.body
+        name.includeFontPadding = false
         name.textSize = 21f
         name.maxLines = 1
         name.setTextColor(if (selected) Ui.INK_DARK else Ui.INK)
@@ -378,9 +383,9 @@ class ContextoActivity : Activity() {
 
     /** Íconos apagados por defecto; se encienden cuando el jugador coincide con el secreto. */
     private fun iconStrip(g: Guess, selected: Boolean): View {
-        val on = if (selected) Ui.SEL_TEXT else Color.parseColor("#1E9E4A")
+        val on = if (selected) Ui.SEL_TEXT else Ui.TXT_OK
         val arrow = if (selected) Ui.SEL_TEXT else Ui.ACCENT
-        val off = if (selected) Color.argb(90, Color.red(Ui.SEL_TEXT), Color.green(Ui.SEL_TEXT), Color.blue(Ui.SEL_TEXT)) else Color.parseColor("#CDC4A6")
+        val off = if (selected) Color.argb(90, Color.red(Ui.SEL_TEXT), Color.green(Ui.SEL_TEXT), Color.blue(Ui.SEL_TEXT)) else Ui.blend(Ui.BADGE, Ui.INK, 0.22f)
         val strip = LinearLayout(this)
         strip.orientation = LinearLayout.HORIZONTAL
         strip.gravity = Gravity.CENTER_VERTICAL
@@ -401,6 +406,7 @@ class ContextoActivity : Activity() {
             val n = TextView(this)
             n.text = g.clubs.toString()
             n.typeface = Ui.title
+            n.includeFontPadding = false
             n.textSize = 17f
             n.setTextColor(on)
             val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)

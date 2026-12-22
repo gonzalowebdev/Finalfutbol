@@ -74,6 +74,7 @@ class HomeHeader(ctx: Context, label: String) : LinearLayout(ctx) {
         val lab = TextView(ctx)
         lab.text = label
         lab.typeface = Ui.bold
+        lab.includeFontPadding = false
         Ui.sizeDp(lab, 12f)
         lab.letterSpacing = 0.125f
         lab.setTextColor(Theme.p.headLabel)
@@ -93,7 +94,7 @@ class HomeHeader(ctx: Context, label: String) : LinearLayout(ctx) {
 
         addView(View(ctx), LayoutParams(1, 0, 1f))
 
-        val title = RetroTitle(ctx, "FINAL FÚTBOL", 32f, Theme.p.headTitle, Ui.INK)
+        val title = RetroTitle(ctx, "FINAL FÚTBOL", 32f, Theme.p.headTitle, Ui.LINE)
         addView(title, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
 }
@@ -121,19 +122,20 @@ class XpPill(ctx: Context, private val ratio: Float, private val left: String, p
         p.color = pal.xpFill
         c.drawRect(0f, 0f, fillRight, h, p)
         if (ratio < 1f) {
-            p.color = pal.ink
+            p.color = pal.line
             c.drawRect(fillRight - border, 0f, fillRight, h, p)
         }
         c.restore()
 
         p.style = Paint.Style.STROKE
         p.strokeWidth = border
-        p.color = pal.ink
+        p.color = pal.line
         val r = h / 2 - border / 2
         c.drawRoundRect(border / 2, border / 2, w - border / 2, h - border / 2, r, r, p)
 
         p.style = Paint.Style.FILL
         p.typeface = Ui.title
+        p.includeFontPadding = false
         p.textSize = 13 * d
         val fm = p.fontMetrics
         val y = h / 2 - (fm.ascent + fm.descent) / 2
@@ -175,6 +177,7 @@ class ModeCard(ctx: Context, index: Int, titleText: String, subText: String, ico
         val t = FitText(ctx)
         t.text = titleText
         t.typeface = Ui.title
+        t.includeFontPadding = false
         Ui.sizeDp(t, 16f)
         t.maxLines = 1
         t.includeFontPadding = false
@@ -184,6 +187,7 @@ class ModeCard(ctx: Context, index: Int, titleText: String, subText: String, ico
         val s = FitText(ctx)
         s.text = subText
         s.typeface = Ui.body
+        s.includeFontPadding = false
         Ui.sizeDp(s, 12f)
         s.maxLines = 1
         s.includeFontPadding = false
