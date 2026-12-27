@@ -13,89 +13,22 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** Rayas horizontales finas del encabezado (3 líneas de 2 dp cada 5 dp). */
-class StripeView(ctx: Context) : View(ctx) {
-    private val p = Paint()
-    private val d = ctx.resources.displayMetrics.density
-
-    override fun onDraw(c: Canvas) {
-        p.color = Theme.p.headLine
-        for (k in 0 until 3) c.drawRect(0f, k * 5 * d, width.toFloat(), (k * 5 + 2) * d, p)
-    }
-}
-
-/** Sol retro: círculo con contorno y franjas en la mitad inferior. */
-class SunView(ctx: Context) : View(ctx) {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val d = ctx.resources.displayMetrics.density
-
-    override fun onDraw(c: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val border = 3 * d
-        val pal = Theme.p
-        p.style = Paint.Style.FILL
-        p.color = pal.sunBg
-        c.drawCircle(w / 2, h / 2, w / 2, p)
-        val clip = Path()
-        clip.addCircle(w / 2, h / 2, w / 2 - border, Path.Direction.CW)
-        c.save()
-        c.clipPath(clip)
-        val bottom = h - border
-        val top = bottom - 26 * d
-        p.color = pal.sunB
-        var y = top + 3 * d
-        while (y < bottom) {
-            c.drawRect(border, y, w - border, minOf(y + 3 * d, bottom), p)
-            y += 6 * d
-        }
-        c.restore()
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = border
-        p.color = pal.sunLine
-        c.drawCircle(w / 2, h / 2, w / 2 - border / 2, p)
-    }
-}
-
-/** Encabezado de la pantalla de inicio: etiqueta con rayas, sol y título retro (130 dp + sombra de 4 dp). */
-class HomeHeader(ctx: Context, label: String) : LinearLayout(ctx) {
+/** Barra de navegación superior: franja plana con el título y una línea gruesa abajo. */
+class HomeNav(ctx: Context) : LinearLayout(ctx) {
     init {
         val d = ctx.resources.displayMetrics.density
         orientation = VERTICAL
-        background = Ui.badge(ctx, Theme.p.headBg, 18f, 4f, 4f)
-        setPadding((20 * d).toInt(), (14 * d).toInt(), (24 * d).toInt(), (16 * d).toInt())
-
-        val top = LinearLayout(ctx)
-        top.orientation = HORIZONTAL
-        top.gravity = Gravity.CENTER_VERTICAL
-
-        val col = LinearLayout(ctx)
-        col.orientation = VERTICAL
-        val lab = TextView(ctx)
-        lab.text = label
-        lab.typeface = Ui.bold
-        lab.includeFontPadding = false
-        Ui.sizeDp(lab, 12f)
-        lab.letterSpacing = 0.125f
-        lab.setTextColor(Theme.p.headLabel)
-        lab.maxLines = 1
-        col.addView(lab)
-        val stripes = StripeView(ctx)
-        val slp = LayoutParams(LayoutParams.MATCH_PARENT, (14 * d).toInt())
-        slp.topMargin = (8 * d).toInt()
-        col.addView(stripes, slp)
-        top.addView(col, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-
-        val sun = SunView(ctx)
-        val sunLp = LayoutParams((58 * d).toInt(), (58 * d).toInt())
-        sunLp.leftMargin = (14 * d).toInt()
-        top.addView(sun, sunLp)
-        addView(top, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-
-        addView(View(ctx), LayoutParams(1, 0, 1f))
-
-        val title = RetroTitle(ctx, "FINAL FÚTBOL", 32f, Theme.p.headTitle, Ui.LINE)
-        addView(title, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        val bar = LinearLayout(ctx)
+        bar.orientation = HORIZONTAL
+        bar.gravity = Gravity.CENTER_VERTICAL
+        bar.setBackgroundColor(Theme.p.headBg)
+        bar.setPadding((16 * d).toInt(), 0, (16 * d).toInt(), 0)
+        bar.addView(RetroTitle(ctx, "FINAL FÚTBOL", 26f, Theme.p.headTitle, Ui.LINE),
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        addView(bar, LayoutParams(LayoutParams.MATCH_PARENT, (56 * d).toInt()))
+        val line = View(ctx)
+        line.setBackgroundColor(Theme.p.line)
+        addView(line, LayoutParams(LayoutParams.MATCH_PARENT, (4 * d).toInt()))
     }
 }
 

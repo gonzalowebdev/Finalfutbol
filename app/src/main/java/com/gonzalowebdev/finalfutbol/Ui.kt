@@ -88,14 +88,13 @@ object Ui {
     private fun isLight(color: Int): Boolean =
         (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0 > 0.6
 
-    fun window(a: Activity) {
-        a.window.statusBarColor = BG
+    fun window(a: Activity, status: Int = BG) {
+        a.window.statusBarColor = status
         a.window.navigationBarColor = BG
-        val light = isLight(BG)
         var f = a.window.decorView.systemUiVisibility
-        f = if (light) f or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else f and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+        f = if (isLight(status)) f or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else f and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
         if (Build.VERSION.SDK_INT >= 26) {
-            f = if (light) f or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else f and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+            f = if (isLight(BG)) f or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else f and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
         }
         a.window.decorView.systemUiVisibility = f
     }
