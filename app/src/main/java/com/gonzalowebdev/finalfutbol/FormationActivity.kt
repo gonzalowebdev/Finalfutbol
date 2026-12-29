@@ -158,7 +158,7 @@ class FormationActivity : Activity() {
 
     private fun updateStatus() {
         setStatus(note + "FORMACIÓN " + formationName() + "  ·  VIDAS: " + lives +
-            "\\nCONDICIÓN " + (condIdx + 1) + " DE " + conds.size, Ui.TEXT)
+            "\nCONDICIÓN " + (condIdx + 1) + " DE " + conds.size, Ui.TEXT)
     }
 
     private fun loadFormation() {
@@ -279,7 +279,7 @@ class FormationActivity : Activity() {
         } else {
             lives--
             Sfx.bad(this)
-            note = name.uppercase() + " NO CUMPLE LA CONDICIÓN.\\n"
+            note = name.uppercase() + " NO CUMPLE LA CONDICIÓN.\n"
             lock(false)
             if (lives <= 0) endRun() else updateStatus()
         }
@@ -298,7 +298,7 @@ class FormationActivity : Activity() {
         fIndex++
         lives = minOf(3, lives + 1)
         Sfx.win(this)
-        note = "¡FORMACIÓN COMPLETA! +" + bonus + "\\nPASÁS A LA " + formationName() + "\\n"
+        note = "¡FORMACIÓN COMPLETA! +" + bonus + "\nPASÁS A LA " + formationName() + "\n"
         loadFormation()
     }
 
@@ -312,7 +312,7 @@ class FormationActivity : Activity() {
         Scores.submit(this, Scores.FORMATION, runId, score, Settings.level(this))
         val gain = Progress.onFormation(this, fIndex, score)
         Game.celebrate(this, gain)
-        setStatus(Game.winMessage(note + "FIN DE LA PARTIDA\\nFORMACIONES COMPLETAS: " + fIndex + " · " + score + " PUNTOS", gain),
+        setStatus(Game.winMessage(note + "FIN DE LA PARTIDA\nFORMACIONES COMPLETAS: " + fIndex + " · " + score + " PUNTOS", gain),
             if (fIndex > 0) Ui.TXT_OK else Ui.TEXT)
         endBtn.visibility = View.GONE
         newBtn.visibility = View.VISIBLE
