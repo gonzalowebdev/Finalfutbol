@@ -23,7 +23,7 @@ import kotlin.concurrent.thread
 private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
-/** Pirámide: 7 compañeros del jugador oculto, del más difícil al más fácil. Cuanto antes lo adivines, más puntos. */
+/** Teammates: 7 compañeros del jugador oculto, del más difícil al más fácil. Cuanto antes lo adivines, más puntos. */
 class PyramidActivity : Activity() {
 
     private class Clue(val name: String, val club: String)
@@ -59,7 +59,7 @@ class PyramidActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        header = HeaderBar(this, "Pirámide", Settings.summary(this), "VALE")
+        header = HeaderBar(this, "Teammates", Settings.summary(this), "VALE")
         header.setScore("70")
         root.addView(header, LinearLayout.LayoutParams(MATCH, WRAP))
 
@@ -162,7 +162,7 @@ class PyramidActivity : Activity() {
                 }
             } catch (e: Exception) {
                 ui.post {
-                    setStatus("NO SE PUDO ARMAR LA PIRÁMIDE. TOCÁ PARA REINTENTAR.", Ui.TXT_BAD)
+                    setStatus("NO SE PUDO ARMAR LA PARTIDA. TOCÁ PARA REINTENTAR.", Ui.TXT_BAD)
                     nextBtn.text = "REINTENTAR"
                     nextBtn.isEnabled = true
                     giveUpBtn.visibility = View.GONE

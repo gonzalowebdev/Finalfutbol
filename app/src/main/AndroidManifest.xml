@@ -27,5 +27,7 @@
         <activity android:name=".PyramidActivity" android:exported="false" />
         <activity android:name=".FarewellActivity" android:exported="false" />
         <activity android:name=".DatabaseActivity" android:exported="false" />
+        <activity android:name=".DoubleActivity" android:exported="false" />
+        <activity android:name=".FormationActivity" android:exported="false" />
     </application>
 </manifest>

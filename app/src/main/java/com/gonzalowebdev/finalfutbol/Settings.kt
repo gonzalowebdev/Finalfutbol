@@ -34,7 +34,7 @@ object Settings {
 
     fun lastMode(ctx: Context): String {
         val m = prefs(ctx).getString("last_mode", "photo") ?: "photo"
-        return if (m in listOf("photo", "career", "contexto", "onebyone", "pyramid", "farewell", "database")) m else "photo"
+        return if (m in listOf("photo", "career", "contexto", "onebyone", "pyramid", "farewell", "double", "formation", "database")) m else "photo"
     }
     fun setLastMode(ctx: Context, v: String) { prefs(ctx).edit().putString("last_mode", v).apply() }
 

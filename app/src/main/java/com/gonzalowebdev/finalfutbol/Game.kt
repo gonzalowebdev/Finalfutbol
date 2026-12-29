@@ -82,6 +82,16 @@ object Game {
         return sb.toString()
     }
 
+    /** Bonus por nombrar a alguien poco conocido (según cantidad de enlaces en Wikipedia). */
+    fun obscurity(sl: Int): Int = when {
+        sl >= 100 -> 0
+        sl >= 60 -> 3
+        sl >= 40 -> 6
+        sl >= 25 -> 10
+        sl >= 15 -> 15
+        else -> 20
+    }
+
     fun delay(g: Progress.Gain): Long = if (g.levelUp != null || g.unlocked.isNotEmpty()) 1700L else 700L
 
     fun celebrate(ctx: Context, g: Progress.Gain) {

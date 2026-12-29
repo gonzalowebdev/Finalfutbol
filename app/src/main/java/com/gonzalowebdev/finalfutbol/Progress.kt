@@ -25,9 +25,12 @@ object Progress {
         Ach("a10", "PASIÓN ARGENTINA", "10 aciertos con alcance argentino", 10, "ar"),
         Ach("o15", "MEMORIA DE ELEFANTE", "Nombrá 15 jugadores en un 1 X 1", 15, "obo_best"),
         Ach("ofull", "PLANTEL COMPLETO", "Acertá el 90% de un plantel sin errores", 1, "obo_full"),
-        Ach("py3", "DETECTIVE", "Ganá 3 Pirámides", 3, "pyr_win"),
-        Ach("pyf", "RAYOS X", "Adiviná una Pirámide en las primeras 2 pistas", 1, "pyr_fast"),
-        Ach("far1", "CAPITÁN", "Completá un once despedida con 11 compañeros", 1, "far_full")
+        Ach("py3", "DETECTIVE", "Ganá 3 partidas de Teammates", 3, "pyr_win"),
+        Ach("pyf", "RAYOS X", "Adiviná un Teammates en las primeras 2 pistas", 1, "pyr_fast"),
+        Ach("far1", "CAPITÁN", "Completá un once despedida con 11 compañeros", 1, "far_full"),
+        Ach("d10", "DOBLE VIDA", "Acertá 10 pares en una partida de Doble casaca", 10, "dbl_best"),
+        Ach("fr2", "TÁCTICO", "Completá 2 formaciones seguidas en 4 3 3", 2, "frm_best"),
+        Ach("fr5", "ENTRENADOR", "Completá 5 formaciones seguidas en 4 3 3", 5, "frm_best")
     )
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("final_futbol_progress", Context.MODE_PRIVATE)
@@ -108,6 +111,20 @@ object Progress {
     fun onFarewell(ctx: Context, filled: Int, points: Int): Gain {
         inc(ctx, "far_play")
         if (filled >= 11) inc(ctx, "far_full")
+        return grant(ctx, points)
+    }
+
+    @Synchronized
+    fun onDouble(ctx: Context, correct: Int, points: Int): Gain {
+        inc(ctx, "dbl_play")
+        if (correct > stat(ctx, "dbl_best")) setStat(ctx, "dbl_best", correct)
+        return grant(ctx, points)
+    }
+
+    @Synchronized
+    fun onFormation(ctx: Context, completed: Int, points: Int): Gain {
+        inc(ctx, "frm_play")
+        if (completed > stat(ctx, "frm_best")) setStat(ctx, "frm_best", completed)
         return grant(ctx, points)
     }
 

@@ -36,8 +36,10 @@ class RankingActivity : Activity() {
         section(body, "TRAYECTORIA", Scores.CAREER)
         section(body, "CONTEXTO FUTBOLERO", Scores.CONTEXTO)
         section(body, "1 X 1", Scores.ONEBYONE)
-        section(body, "PIRÁMIDE", Scores.PYRAMID)
+        section(body, "TEAMMATES", Scores.PYRAMID)
         section(body, "PARTIDO DESPEDIDA", Scores.FAREWELL)
+        section(body, "DOBLE CASACA", Scores.DOUBLE)
+        section(body, "4 3 3", Scores.FORMATION)
 
         val scroll = ScrollView(this)
         scroll.addView(body)

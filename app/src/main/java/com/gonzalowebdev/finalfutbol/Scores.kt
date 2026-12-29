@@ -10,6 +10,8 @@ object Scores {
     const val ONEBYONE = "onebyone"
     const val PYRAMID = "pyramid"
     const val FAREWELL = "farewell"
+    const val DOUBLE = "double"
+    const val FORMATION = "formation"
     private const val MAX = 5
 
     class Entry(val ts: Long, val score: Int, val level: Int)
