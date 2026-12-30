@@ -156,8 +156,11 @@ class FormationActivity : Activity() {
         loadFormation()
     }
 
+    /** Nivel 1 (condiciones fáciles) a 3 (más difíciles): sube cada 2 formaciones y se corre según la dificultad elegida. */
+    private fun tier(): Int = (1 + fIndex / 2 + (Settings.level(this) - 2)).coerceIn(1, 3)
+
     private fun updateStatus() {
-        setStatus(note + "FORMACIÓN " + formationName() + "  ·  VIDAS: " + lives +
+        setStatus(note + "FORMACIÓN " + formationName() + "  ·  VIDAS: " + lives + "  ·  NIVEL " + tier() +
             "\nCONDICIÓN " + (condIdx + 1) + " DE " + conds.size, Ui.TEXT)
     }
 
@@ -172,7 +175,7 @@ class FormationActivity : Activity() {
                 sz.forEach { arr.put(it) }
                 val ex = JSONArray()
                 usedConds.forEach { ex.put(it) }
-                val body = JSONObject().put("p_scope", Settings.scope(this)).put("p_sizes", arr).put("p_exclude", ex)
+                val body = JSONObject().put("p_scope", Settings.scope(this)).put("p_sizes", arr).put("p_exclude", ex).put("p_tier", tier())
                 val r = Supabase.rpc("formation_new", body) as JSONArray
                 val list = (0 until r.length()).map { r.getJSONObject(it) }.map {
                     Cond(it.getString("ctype"), it.getString("cvalue"), it.getString("label"), it.getInt("need"))

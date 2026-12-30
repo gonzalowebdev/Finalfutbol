@@ -190,8 +190,12 @@ class DoubleActivity : Activity() {
         loadPair()
     }
 
+    /** Nivel 1 (clubes y jugadores muy conocidos) a 3 (más difícil): sube cada 3 aciertos y se corre según la dificultad elegida. */
+    private fun tier(): Int = (1 + correct / 3 + (Settings.level(this) - 2)).coerceIn(1, 3)
+
     private fun updateStatus() {
-        setStatus(note + "VIDAS: " + lives + "  ·  ACIERTOS: " + correct + "\nESCRIBÍ UN JUGADOR QUE HAYA PASADO POR LOS DOS CLUBES", Ui.TEXT)
+        setStatus(note + "VIDAS: " + lives + "  ·  ACIERTOS: " + correct + "  ·  NIVEL " + tier() +
+            "\nESCRIBÍ UN JUGADOR QUE HAYA PASADO POR LOS DOS CLUBES", Ui.TEXT)
     }
 
     private fun loadPair() {
@@ -202,7 +206,7 @@ class DoubleActivity : Activity() {
                 val exclude = JSONArray()
                 usedPairs.forEach { exclude.put(it) }
                 Recent.list(this, "double").forEach { exclude.put(it) }
-                val body = JSONObject().put("p_scope", Settings.scope(this)).put("p_exclude", exclude)
+                val body = JSONObject().put("p_scope", Settings.scope(this)).put("p_exclude", exclude).put("p_tier", tier())
                 val r = Supabase.rpc("double_new", body) as JSONObject
                 val key = r.getString("key")
                 Recent.add(this, "double", key)
